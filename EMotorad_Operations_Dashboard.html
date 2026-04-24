@@ -1,0 +1,2036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EMotorad · Operations Dashboard · Apr–Aug 2026</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121821; --panel2:#182230; --border:#1f2a3a;
+  --text:#e7eef7; --muted:#8b9bb3; --sub:#637089;
+  --accent:#3b82f6; --ok:#10b981; --warn:#f59e0b; --bad:#ef4444;
+  --violet:#a78bfa; --cyan:#22d3ee; --pink:#ec4899;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+header{padding:20px 32px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0e141c,var(--bg));position:sticky;top:0;z-index:10}
+header h1{font-size:22px;font-weight:700;letter-spacing:-.3px}
+header p{margin-top:4px;color:var(--muted);font-size:13px}
+.hdr-row{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.hdr-pills{display:flex;gap:8px;flex-wrap:wrap}
+.hdr-pill{background:var(--panel);border:1px solid var(--border);padding:4px 10px;border-radius:999px;font-size:11px;color:var(--muted)}
+.hdr-pill strong{color:var(--text)}
+
+nav{padding:10px 32px;display:flex;gap:6px;border-bottom:1px solid var(--border);background:var(--bg);overflow-x:auto;white-space:nowrap;font-size:12px;position:sticky;top:75px;z-index:9}
+nav a{color:var(--muted);padding:6px 12px;border-radius:6px;transition:all .15s}
+nav a:hover{color:var(--text);background:var(--panel)}
+
+section{padding:28px 32px;border-bottom:1px solid var(--border)}
+section h2{margin-bottom:6px;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px}
+section h2 .tag{font-size:10px;color:var(--sub);background:var(--panel);padding:3px 8px;border-radius:6px;font-weight:500;border:1px solid var(--border)}
+section .sub{color:var(--muted);font-size:12px;margin-bottom:18px;line-height:1.6}
+
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;position:relative}
+.kpi .label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.kpi .value{font-size:24px;font-weight:700;margin-top:8px;line-height:1}
+.kpi .value.ok{color:var(--ok)}.kpi .value.warn{color:var(--warn)}.kpi .value.bad{color:var(--bad)}.kpi .value.neutral{color:var(--muted)}
+.kpi .sub2{font-size:11px;color:var(--muted);margin-top:6px}
+.kpi .formula{font-size:10px;color:var(--sub);margin-top:6px;font-family:'SF Mono',Menlo,monospace;background:var(--bg);padding:3px 6px;border-radius:4px;display:inline-block}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+@media(max-width:900px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card h3{font-size:13px;font-weight:600;margin-bottom:10px;color:var(--text)}
+.card .sub2{color:var(--muted);font-size:11px;margin-bottom:12px}
+.chart-box{position:relative;height:260px}
+.chart-box.tall{height:320px}
+.chart-box.short{height:180px}
+
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;font-size:10px;background:var(--panel2);position:sticky;top:0}
+th:first-child,td:first-child{text-align:left}
+tr:hover td{background:var(--panel2)}
+td.num{font-variant-numeric:tabular-nums}
+.tbl-wrap{overflow:auto;border:1px solid var(--border);border-radius:8px;max-height:480px}
+
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:600;letter-spacing:.04em}
+.pill.ok{background:rgba(16,185,129,.15);color:var(--ok)}
+.pill.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.pill.bad{background:rgba(239,68,68,.15);color:var(--bad)}
+.pill.neutral{background:rgba(139,155,179,.12);color:var(--muted)}
+
+.callout{padding:14px 16px;border-radius:10px;border-left:4px solid var(--accent);background:rgba(59,130,246,.06);font-size:13px;margin-top:14px;line-height:1.6}
+.callout.warn{border-left-color:var(--warn);background:rgba(245,158,11,.06)}
+.callout.bad{border-left-color:var(--bad);background:rgba(239,68,68,.06)}
+.callout.ok{border-left-color:var(--ok);background:rgba(16,185,129,.06)}
+.callout strong{color:var(--text)}
+.callout ul{margin:6px 0 0 18px}
+.callout li{margin:3px 0}
+
+.empty{color:var(--sub);font-style:italic;text-align:center;padding:40px 20px;font-size:12px}
+.empty-big{color:var(--sub);padding:60px 20px;text-align:center}
+.empty-big h4{color:var(--muted);font-size:14px;margin-bottom:6px}
+
+footer{padding:32px;color:var(--muted);font-size:12px;text-align:center;border-top:1px solid var(--border)}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#334155}
+
+.status-bar{display:flex;gap:4px;margin-top:8px;height:4px}
+.status-cell{flex:1;background:var(--border);border-radius:1px}
+.status-cell.filled{background:var(--ok)}
+
+.owner-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;background:var(--panel2);border:1px solid var(--border);border-radius:999px;font-size:11px;color:var(--muted)}
+.owner-dot{width:8px;height:8px;border-radius:50%}
+
+.filter-row{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.search{padding:7px 12px;background:var(--panel);border:1px solid var(--border);border-radius:6px;color:var(--text);min-width:220px;font-size:13px;font-family:inherit}
+.search:focus{outline:none;border-color:var(--accent)}
+.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:8px}
+.chart-legend span{display:flex;align-items:center;gap:6px}
+.chart-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+.section-lead{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:8px;flex-wrap:wrap}
+.section-link{font-size:11px;color:var(--accent);text-decoration:none}
+
+/* Refresh button + loading overlay */
+.btn{padding:6px 14px;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:6px;cursor:pointer;font-size:12px;font-family:inherit;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--accent);background:var(--panel2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:#2563eb}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn .spin{display:inline-block;width:10px;height:10px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#loader{position:fixed;inset:0;background:rgba(11,15,20,0.92);z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:16px;backdrop-filter:blur(6px);transition:opacity .3s}
+#loader.done{opacity:0;pointer-events:none}
+#loader .big-spin{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite}
+#loader .msg{color:var(--text);font-size:14px;font-weight:500}
+#loader .sub{color:var(--muted);font-size:12px}
+#loader .progress{width:280px;height:4px;background:var(--panel2);border-radius:2px;overflow:hidden;margin-top:8px}
+#loader .progress-bar{height:100%;background:var(--accent);border-radius:2px;transition:width .2s;width:0%}
+#loader .err{color:var(--bad);font-size:12px;max-width:500px;text-align:center;line-height:1.5}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--border);border-left:3px solid var(--ok);padding:10px 14px;border-radius:6px;font-size:12px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,0.3);animation:slideIn .3s ease-out}
+.toast.err{border-left-color:var(--bad)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-row">
+    <div>
+      <h1>EMotorad · Operations Dashboard</h1>
+      <p>Tracking Period: <strong style="color:var(--text)">20 Apr 2026 → 02 Aug 2026</strong> · 15 weeks · 7 workbooks · 6 owners</p>
+    </div>
+    <div class="hdr-pills" style="align-items:center">
+      <span class="hdr-pill">Data Source · <strong>Google Sheets (live)</strong></span>
+      <span class="hdr-pill" id="hdr-generated">Last refreshed · <strong>—</strong></span>
+      <button class="btn primary" id="btn-refresh" onclick="refreshData()">
+        <span id="btn-refresh-icon">↻</span> Refresh Data
+      </button>
+    </div>
+  </div>
+</header>
+
+<div id="loader">
+  <div class="big-spin"></div>
+  <div class="msg" id="loader-msg">Loading live data from Google Sheets…</div>
+  <div class="sub" id="loader-sub">Fetching 7 workbooks</div>
+  <div class="progress"><div class="progress-bar" id="loader-bar"></div></div>
+  <div class="err" id="loader-err"></div>
+</div>
+
+<nav>
+  <a href="#snapshot">Snapshot</a>
+  <a href="#production">Production & OEE</a>
+  <a href="#erp">ERP Line-wise</a>
+  <a href="#quality">Quality & SPR</a>
+  <a href="#lwbr">4M Breakdowns</a>
+  <a href="#iqc">IQC Rejections</a>
+  <a href="#sqa">SQA · PDI · SCAR</a>
+  <a href="#rejcost">Rejection Cost / COPQ</a>
+  <a href="#convcost">Conversion Cost</a>
+  <a href="#maint">Maintenance & Energy</a>
+  <a href="#dispatch">Dispatch</a>
+  <a href="#otif">OTIF</a>
+  <a href="#logistics">Logistics</a>
+  <a href="#inventory">Inventory</a>
+  <a href="#coverage">Data Coverage</a>
+</nav>
+
+<!-- ================================================================== SNAPSHOT -->
+<section id="snapshot">
+  <h2>Operations Snapshot <span class="tag">All workbooks · latest period</span></h2>
+  <p class="sub">Headline KPIs consolidated across Production, Quality, Supply Chain, and Cost. Status colors activate once the underlying sheet cells are populated — red/amber/green against each target.</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Factory OEE (proxy)</div><div class="value neutral" id="kpi-oee">—</div><div class="sub2">Target ≥ 60%</div><div class="formula">Avg(Availability × Performance × Quality)</div></div>
+    <div class="kpi"><div class="label">E-Bike SPR</div><div class="value neutral" id="kpi-spr">—</div><div class="sub2">Target > 90% · Straight Pass Ratio</div><div class="formula">Passed first-time ÷ Units inspected</div></div>
+    <div class="kpi"><div class="label">Units Produced · Period</div><div class="value neutral" id="kpi-prod">—</div><div class="sub2" id="kpi-prod-sub">All lines combined</div><div class="formula">Σ # Units Produced · e-bike</div></div>
+    <div class="kpi"><div class="label">IQC Reject %</div><div class="value neutral" id="kpi-iqc">—</div><div class="sub2">Target < 1%</div><div class="formula">Σ Rejected ÷ Σ Received</div></div>
+    <div class="kpi"><div class="label">Conversion Cost / Unit</div><div class="value neutral" id="kpi-conv">—</div><div class="sub2">Target ≤ ₹1,350</div><div class="formula">Σ cost elements ÷ Σ bikes</div></div>
+    <div class="kpi"><div class="label">OTIF %</div><div class="value neutral" id="kpi-otif">—</div><div class="sub2">Target > 95%</div><div class="formula">OnTime AND InFull ÷ Orders due</div></div>
+    <div class="kpi"><div class="label">Total Downtime</div><div class="value neutral" id="kpi-down">—</div><div class="sub2">All 5 lines combined · mins</div><div class="formula">Σ Total Minutes (LWBR)</div></div>
+    <div class="kpi"><div class="label">SCAR Open</div><div class="value neutral" id="kpi-scar">—</div><div class="sub2">Overdue highlighted</div><div class="formula">Count(Status != Closed)</div></div>
+  </div>
+
+  <div class="callout">
+    <strong>How to read this dashboard:</strong> Every KPI card shows the <b>formula</b> that produces it and the <b>target</b> it's measured against. As teams log data into each workbook (daily for most grids, per-event for IQC/PDI/LWBR logs), these values will automatically populate. Red / Amber / Green states activate based on target comparison.
+  </div>
+</section>
+
+<!-- ================================================================== PRODUCTION & OEE -->
+<section id="production">
+  <h2>Production & OEE <span class="tag">Source: Prdocution_OEE_Raj&Rajan</span></h2>
+  <p class="sub">Daily units produced per component (E-Bike, Motor, Battery, Display, Charger) + Straight Pass Ratio (SPR) + Factory Utilization + Uptime + Conversion Cost. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#ec4899"></span>Raj + Rajan</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">E-Bike Units · Period Total</div><div class="value neutral" id="kpi-prod-ebike">—</div><div class="sub2">15-week cumulative</div></div>
+    <div class="kpi"><div class="label">E-Bike SPR</div><div class="value neutral" id="kpi-prod-spr">—</div><div class="sub2">Target > 90%</div></div>
+    <div class="kpi"><div class="label">Factory Utilization</div><div class="value neutral" id="kpi-prod-util">—</div><div class="sub2">Of capacity</div></div>
+    <div class="kpi"><div class="label">Uptime</div><div class="value neutral" id="kpi-prod-uptime">—</div><div class="sub2">Target > 95%</div></div>
+    <div class="kpi"><div class="label">Conversion Cost/Unit</div><div class="value neutral" id="kpi-prod-cc">—</div><div class="sub2">Target ≤ ₹1,350</div></div>
+    <div class="kpi"><div class="label">Scrap ₹/unit · E-Bike</div><div class="value neutral" id="kpi-prod-scrap">—</div><div class="sub2">Target ≤ ₹73</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Monthly Units Produced — by Component</h3><div class="chart-box"><canvas id="chart-prod-monthly"></canvas></div></div>
+    <div class="card"><h3>SPR % by Component — Monthly</h3><div class="chart-box"><canvas id="chart-prod-spr"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Weekly E-Bike Production Trend (Weeks 1–15)</h3><div class="chart-box"><canvas id="chart-prod-weekly"></canvas></div></div>
+    <div class="card"><h3>Delivery vs Business Demand</h3><div class="chart-box"><canvas id="chart-prod-delivery"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Full Metric Matrix — Production_and_OEE</h3>
+    <div class="tbl-wrap"><table id="tbl-prod-matrix"></table></div>
+  </div>
+
+  <div class="callout">
+    <strong>What this tracks:</strong> This workbook is the canonical production view. Apr/May/Jun/Jul monthly roll-ups + daily entries + weekly grid. SPR is split per component with a ≥90% target; any sub-90% cell will flag in red once data enters. Scrap ₹/unit is targeted ≤₹73 per component.
+  </div>
+</section>
+
+<!-- ================================================================== ERP LINE-WISE -->
+<section id="erp">
+  <h2>ERP Line-wise Production <span class="tag">Source: EMotorad_Workbook_Prakash · 6_ERPLineWise</span></h2>
+  <p class="sub">Work order progression per assembly line. 6 lines tracked: Vehicle, Battery, Motor, Display, Charger, Frame. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#10b981"></span>Prakash</span></p>
+
+  <div class="grid-3">
+    <div class="card"><h3>Schedule Adherence by Line</h3><div class="sub2">Units Produced ÷ Units Planned</div><div class="chart-box"><canvas id="chart-erp-adherence"></canvas></div></div>
+    <div class="card"><h3>Rejection % by Line</h3><div class="sub2">Units Rejected ÷ Units Produced</div><div class="chart-box"><canvas id="chart-erp-reject"></canvas></div></div>
+    <div class="card"><h3>Downtime (mins) by Line</h3><div class="sub2">Sum over 15 weeks</div><div class="chart-box"><canvas id="chart-erp-downtime"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Manhours per Unit — by Line</h3><div class="sub2">Labour intensity indicator</div><div class="chart-box"><canvas id="chart-erp-mhu"></canvas></div></div>
+    <div class="card"><h3>WO Closure Rate by Line</h3><div class="sub2">WO Closed ÷ WO Opened</div><div class="chart-box"><canvas id="chart-erp-wo"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Line-level Scorecard</h3>
+    <div class="tbl-wrap"><table id="tbl-erp-scorecard"></table></div>
+    <p class="sub2" style="margin-top:8px">Columns: WO opened/closed, Units planned/produced/rejected, Downtime mins, Manhours — all per line, period totals.</p>
+  </div>
+</section>
+
+<!-- ================================================================== QUALITY & SPR -->
+<section id="quality">
+  <h2>Quality & SPR <span class="tag">Source: EMotorad_Workbook_Raj_IQC · 3_Quality</span></h2>
+  <p class="sub">First-time-right inspection per component, defect category mix, rework flow. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#ef4444"></span>Raj</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">E-Bike SPR</div><div class="value neutral" id="kpi-q-ebike">—</div><div class="sub2">Target > 90%</div></div>
+    <div class="kpi"><div class="label">Battery SPR</div><div class="value neutral" id="kpi-q-bat">—</div><div class="sub2">Target > 90%</div></div>
+    <div class="kpi"><div class="label">Motor SPR</div><div class="value neutral" id="kpi-q-motor">—</div><div class="sub2">Target > 90%</div></div>
+    <div class="kpi"><div class="label">Display SPR</div><div class="value neutral" id="kpi-q-disp">—</div><div class="sub2">Target > 90%</div></div>
+    <div class="kpi"><div class="label">Charger SPR</div><div class="value neutral" id="kpi-q-ch">—</div><div class="sub2">Target > 90%</div></div>
+    <div class="kpi"><div class="label">Frame SPR</div><div class="value neutral" id="kpi-q-fr">—</div><div class="sub2">Target > 90%</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>SPR % by Component — Period</h3><div class="chart-box"><canvas id="chart-q-spr"></canvas></div></div>
+    <div class="card"><h3>Defect Category Mix</h3><div class="sub2">Cosmetic / Functional / Assembly / Electrical / Mechanical</div><div class="chart-box"><canvas id="chart-q-defects"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Weekly SPR Trend — E-Bike</h3><div class="chart-box"><canvas id="chart-q-ebike-wk"></canvas></div></div>
+    <div class="card"><h3>Rework Flow — Period</h3><div class="sub2">Sent → Released / Scrapped</div><div class="chart-box"><canvas id="chart-q-rework"></canvas></div></div>
+  </div>
+
+  <div class="callout">
+    <strong>SPR formula:</strong> For each component, <code>SPR = Units passed first-time ÷ Units inspected</code>. Once Raj enters inspection counts, every component's line will show live against the ≥90% target. Defect bucket mix tells you <i>what type</i> of failures dominate — Cosmetic issues often trace to SQA suppliers; Functional/Electrical point to process control.
+  </div>
+</section>
+
+<!-- ================================================================== LINE-WISE 4M BREAKDOWNS -->
+<section id="lwbr">
+  <h2>Line-Wise Breakdowns — 4M Analysis <span class="tag">Source: EMotorad_Workbook_Rajan · LWBR</span></h2>
+  <p class="sub">Per-stoppage event log across Vehicle, Motor, Battery, Display, Charger lines. Each event: Date, 4M Type (Man/Machine/Material/Method/ERP), Breakdown type, Total Minutes, Loss Numbers. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#3b82f6"></span>Rajan</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Total Downtime (mins)</div><div class="value neutral" id="kpi-lwbr-mins">—</div><div class="sub2">Sum across 5 lines</div></div>
+    <div class="kpi"><div class="label">Total Unit Loss</div><div class="value neutral" id="kpi-lwbr-units">—</div><div class="sub2">Sum of Loss Numbers</div></div>
+    <div class="kpi"><div class="label">Breakdown Events</div><div class="value neutral" id="kpi-lwbr-events">—</div><div class="sub2">Total rows logged</div></div>
+    <div class="kpi"><div class="label">Top 4M Category</div><div class="value neutral" id="kpi-lwbr-4m">—</div><div class="sub2" id="kpi-lwbr-4m-sub">By downtime</div></div>
+    <div class="kpi"><div class="label">Worst Line</div><div class="value neutral" id="kpi-lwbr-line">—</div><div class="sub2" id="kpi-lwbr-line-sub">By downtime</div></div>
+    <div class="kpi"><div class="label">Units Lost / Breakdown</div><div class="value neutral" id="kpi-lwbr-intensity">—</div><div class="sub2">Avg intensity</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Downtime (mins) by Line</h3><div class="chart-box"><canvas id="chart-lwbr-line"></canvas></div></div>
+    <div class="card"><h3>Downtime by 4M Category</h3><div class="chart-box"><canvas id="chart-lwbr-4m"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Monthly Downtime Trend — by Line</h3><div class="chart-box"><canvas id="chart-lwbr-monthly"></canvas></div></div>
+    <div class="card"><h3>Top Breakdown Types</h3><div class="chart-box"><canvas id="chart-lwbr-types"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Monthly Loss Matrix — LWBR Dashboard</h3>
+    <div class="sub2">Pre-aggregated by Rajan's Dashboard tab · Jul-25 through Jul-26</div>
+    <div class="tbl-wrap"><table id="tbl-lwbr-monthly"></table></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Recent Breakdown Events</h3>
+    <div class="filter-row"><input type="text" class="search" id="search-lwbr" placeholder="Search events (line, type, breakdown...)"></div>
+    <div class="tbl-wrap"><table id="tbl-lwbr-events"></table></div>
+  </div>
+
+  <div class="callout warn">
+    <strong>Pattern to watch:</strong> Once events populate, this section surfaces (1) which line bleeds the most minutes, (2) which 4M bucket dominates — <b>Material</b> = supplier/inventory issue, <b>Machine</b> = maintenance, <b>Man</b> = skill/shift, <b>Method</b> = process, (3) the intensity ratio "units lost per breakdown minute" (higher = each stoppage costs more units).
+  </div>
+</section>
+
+<!-- ================================================================== IQC REJECTIONS -->
+<section id="iqc">
+  <h2>IQC Rejections <span class="tag">Source: EMotorad_Workbook_Raj_IQC · 4_IQC</span></h2>
+  <p class="sub">Incoming Quality Control — per-GRN inspection log. Each row: Date, Supplier, Part, Received/Rejected/Rework/Accepted Qty, Defect Category, Defect Description, Std Cost, Rejection Cost, Supplier Debit flag. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#ef4444"></span>Raj</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Total Received Qty</div><div class="value neutral" id="kpi-iqc-rec">—</div><div class="sub2">Σ Received Qty</div></div>
+    <div class="kpi"><div class="label">Total Rejected Qty</div><div class="value neutral" id="kpi-iqc-rej">—</div><div class="sub2">Σ Rejected Qty</div></div>
+    <div class="kpi"><div class="label">Reject %</div><div class="value neutral" id="kpi-iqc-pct">—</div><div class="sub2">Target < 1%</div></div>
+    <div class="kpi"><div class="label">Rejection PPM</div><div class="value neutral" id="kpi-iqc-ppm">—</div><div class="sub2">Target < 5,000</div></div>
+    <div class="kpi"><div class="label">Rejection Cost</div><div class="value neutral" id="kpi-iqc-cost">—</div><div class="sub2">Σ Rejection Cost (₹)</div></div>
+    <div class="kpi"><div class="label">Supplier Debit %</div><div class="value neutral" id="kpi-iqc-debit">—</div><div class="sub2">Target > 70%</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Monthly Rejection Qty</h3><div class="chart-box"><canvas id="chart-iqc-month"></canvas></div></div>
+    <div class="card"><h3>Top 10 Suppliers by Rejection Qty</h3><div class="chart-box"><canvas id="chart-iqc-sup"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Defect Category Mix</h3><div class="chart-box"><canvas id="chart-iqc-cat"></canvas></div></div>
+    <div class="card"><h3>Top Models Affected</h3><div class="chart-box"><canvas id="chart-iqc-model"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Supplier × Month Rejection Matrix</h3>
+    <div class="tbl-wrap"><table id="tbl-iqc-matrix"></table></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Top Rejected Part Descriptions</h3>
+    <div class="tbl-wrap"><table id="tbl-iqc-parts"></table></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>IQC Event Log</h3>
+    <div class="filter-row"><input type="text" class="search" id="search-iqc" placeholder="Search by supplier, part, defect..."></div>
+    <div class="tbl-wrap"><table id="tbl-iqc-events"></table></div>
+  </div>
+</section>
+
+<!-- ================================================================== SQA · PDI · SCAR -->
+<section id="sqa">
+  <h2>Supplier Quality Assurance <span class="tag">Source: EMotorad_Workbook_Ashwin</span></h2>
+  <p class="sub">3 linked registers: PDI inspection log (incoming sampling), NC/Kaizen Register (SCAR tracker), Monthly Summary (auto roll-up). Owner: <span class="owner-chip"><span class="owner-dot" style="background:#8b5cf6"></span>Ashwin</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Total Inspections (PDI)</div><div class="value neutral" id="kpi-sqa-insp">—</div><div class="sub2">Count of PDI rows</div></div>
+    <div class="kpi"><div class="label">Acceptance Rate</div><div class="value neutral" id="kpi-sqa-acc">—</div><div class="sub2">Target > 95%</div></div>
+    <div class="kpi"><div class="label">Unit Reject %</div><div class="value neutral" id="kpi-sqa-urej">—</div><div class="sub2">Units rej ÷ Units received</div></div>
+    <div class="kpi"><div class="label">SCARs Raised</div><div class="value neutral" id="kpi-sqa-scar-r">—</div><div class="sub2">Period total</div></div>
+    <div class="kpi"><div class="label">SCARs Open</div><div class="value neutral" id="kpi-sqa-scar-o">—</div><div class="sub2">Status != Closed</div></div>
+    <div class="kpi"><div class="label">Overdue SCARs</div><div class="value neutral" id="kpi-sqa-scar-od">—</div><div class="sub2">CAPA past due</div></div>
+    <div class="kpi"><div class="label">Avg Days to Close</div><div class="value neutral" id="kpi-sqa-days">—</div><div class="sub2">Target < 21 days</div></div>
+    <div class="kpi"><div class="label">CAPA Closure Rate</div><div class="value neutral" id="kpi-sqa-cclose">—</div><div class="sub2">Target > 85%</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Acceptance Rate % — Monthly</h3><div class="chart-box"><canvas id="chart-sqa-acc"></canvas></div></div>
+    <div class="card"><h3>SCAR Flow — Raised vs Closed vs Open</h3><div class="chart-box"><canvas id="chart-sqa-scar"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Weekly SQA Metrics — Lots & Units</h3>
+    <div class="chart-box tall"><canvas id="chart-sqa-weekly"></canvas></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Monthly Summary Matrix</h3>
+    <div class="tbl-wrap"><table id="tbl-sqa-monthly"></table></div>
+  </div>
+</section>
+
+<!-- ================================================================== REJECTION COST / COPQ -->
+<section id="rejcost">
+  <h2>Rejection Cost / COPQ <span class="tag">Source: Raj_IQC · 4_IQC + 16_RejCost_Rework</span></h2>
+  <p class="sub">Cost of Poor Quality — scrap cost (from IQC rejections) + rework cost (from rework hours × loaded rate) + supplier recovery. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#ef4444"></span>Raj</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Scrap Cost (IQC)</div><div class="value neutral" id="kpi-rc-scrap">—</div><div class="sub2">Σ Rejection Cost (₹)</div></div>
+    <div class="kpi"><div class="label">Supplier Debit Raised</div><div class="value neutral" id="kpi-rc-debit">—</div><div class="sub2">Σ Debit Amount</div></div>
+    <div class="kpi"><div class="label">Net Absorbed</div><div class="value neutral" id="kpi-rc-absorb">—</div><div class="sub2">Scrap − Debit</div></div>
+    <div class="kpi"><div class="label">Rework Hours</div><div class="value neutral" id="kpi-rc-rwh">—</div><div class="sub2">IQC + in-process + field</div></div>
+    <div class="kpi"><div class="label">Rework Cost</div><div class="value neutral" id="kpi-rc-rwc">—</div><div class="sub2">Hours × Loaded rate</div></div>
+    <div class="kpi"><div class="label">Total COPQ</div><div class="value neutral" id="kpi-rc-copq">—</div><div class="sub2">Scrap + Rework (₹)</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Weekly Rework Hours — by Source</h3><div class="chart-box"><canvas id="chart-rc-rwh"></canvas></div></div>
+    <div class="card"><h3>Weekly Rejection Cost</h3><div class="chart-box"><canvas id="chart-rc-scrap"></canvas></div></div>
+  </div>
+
+  <!-- ============= LOST PRODUCTION ============ -->
+  <h3 style="margin:28px 0 4px 0;font-size:16px;display:flex;align-items:center;gap:10px">Lost Production — Time & Cycles <span class="tag">Source: LWBR event logs · 5 lines</span></h3>
+  <p class="sub" style="margin-bottom:14px">The other face of COPQ: <b>production time and units lost to stoppages</b>. Pulled directly from the Rajan LWBR event logs. Each breakdown contributes Minutes, Seconds (sub-minute precision for micro-stops), and Cycles (units lost while the line was down).</p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Lost Minutes</div><div class="value neutral" id="kpi-lp-mins">—</div><div class="sub2">Σ Total Minutes · all 5 lines</div><div class="formula">Σ "Total Minutes" (LWBR)</div></div>
+    <div class="kpi"><div class="label">Lost Seconds</div><div class="value neutral" id="kpi-lp-secs">—</div><div class="sub2">Σ Seconds · all 5 lines</div><div class="formula">Σ "Seconds" (LWBR)</div></div>
+    <div class="kpi"><div class="label">Lost Cycles (Units)</div><div class="value neutral" id="kpi-lp-cycles">—</div><div class="sub2">Σ Loss Numbers · all 5 lines</div><div class="formula">Σ "Loss Numbers" (LWBR)</div></div>
+    <div class="kpi"><div class="label">Lost Hours Equivalent</div><div class="value neutral" id="kpi-lp-hrs">—</div><div class="sub2">(Mins + Secs/60) ÷ 60</div></div>
+    <div class="kpi"><div class="label">Cycles / Breakdown</div><div class="value neutral" id="kpi-lp-intensity">—</div><div class="sub2">Avg units lost per event</div></div>
+    <div class="kpi"><div class="label">Worst Line (Cycles)</div><div class="value neutral" id="kpi-lp-worst">—</div><div class="sub2" id="kpi-lp-worst-sub">By units lost</div></div>
+  </div>
+
+  <div class="grid-3" style="margin-top:16px">
+    <div class="card"><h3>Lost Minutes by Line</h3><div class="chart-box"><canvas id="chart-lp-mins"></canvas></div></div>
+    <div class="card"><h3>Lost Seconds by Line</h3><div class="chart-box"><canvas id="chart-lp-secs"></canvas></div></div>
+    <div class="card"><h3>Lost Cycles by Line</h3><div class="chart-box"><canvas id="chart-lp-cycles"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Monthly Lost Cycles — by Line</h3><div class="chart-box"><canvas id="chart-lp-monthly"></canvas></div></div>
+    <div class="card"><h3>Lost Cycles by 4M Category</h3><div class="chart-box"><canvas id="chart-lp-4m"></canvas></div></div>
+  </div>
+
+  <div class="callout warn">
+    <strong>How Rework hours and Lost Production differ:</strong> Rework hours measure <b>quality recovery labour</b> — time spent fixing what came off the line wrong. Lost Production measures <b>line stoppage impact</b> — time the line wasn't producing anything + the units that never happened because of those stops. Both feed COPQ. A line that has low rework hours but high lost cycles is <i>stopping</i>, not <i>defecting</i> — and points to Material/Machine/Method issues rather than quality control.
+  </div>
+</section>
+
+<!-- ================================================================== CONVERSION COST -->
+<section id="convcost">
+  <h2>Conversion Cost <span class="tag">Source: EMotorad_Workbook_Manish · 8_ConvCost</span></h2>
+  <p class="sub">₹ cost per unit against target ₹1,350. Broken into Manpower (Direct/Indirect), Rent, Energy (Electricity/DG), Consumables, R&M, Other Overheads. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#f59e0b"></span>Manish</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Period Total Cost</div><div class="value neutral" id="kpi-cc-tot">—</div><div class="sub2">Sum of 8 cost elements</div></div>
+    <div class="kpi"><div class="label">Units Produced</div><div class="value neutral" id="kpi-cc-units">—</div><div class="sub2">All lines (denominator)</div></div>
+    <div class="kpi"><div class="label">Cost per Unit</div><div class="value neutral" id="kpi-cc-cpu">—</div><div class="sub2">Target ≤ ₹1,350</div></div>
+    <div class="kpi"><div class="label">Manpower Share</div><div class="value neutral" id="kpi-cc-man">—</div><div class="sub2">Direct + Indirect ÷ Total</div></div>
+    <div class="kpi"><div class="label">Fixed Cost Overhang</div><div class="value neutral" id="kpi-cc-fixed">—</div><div class="sub2">Rent + Manpower ÷ Total</div></div>
+    <div class="kpi"><div class="label">Energy Share</div><div class="value neutral" id="kpi-cc-en">—</div><div class="sub2">MSEB + DG ÷ Total</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Cost Element Breakdown</h3><div class="chart-box"><canvas id="chart-cc-break"></canvas></div></div>
+    <div class="card"><h3>Weekly Cost/Unit vs Target</h3><div class="chart-box"><canvas id="chart-cc-cpu"></canvas></div></div>
+  </div>
+
+  <div class="callout">
+    <strong>Structural note:</strong> Manpower + Rent are fully fixed. At low volumes, cost/unit balloons due to fixed-cost absorption. The fastest lever to hit ₹1,350 is volume ramp, not cost cuts. Track weekly — large swings indicate either volume drop or unexpected OT/consumable spikes.
+  </div>
+</section>
+
+<!-- ================================================================== MAINTENANCE & ENERGY -->
+<section id="maint">
+  <h2>Maintenance & Energy <span class="tag">Source: EMotorad_Workbook_Manish · 9_Maintenance</span></h2>
+  <p class="sub">Energy (MSEB + DG kWh & ₹), Load quality (Power Factor, Peak Demand), PM compliance (scheduled vs completed), MTBF/MTTR (from breakdown counts and minutes). Owner: <span class="owner-chip"><span class="owner-dot" style="background:#f59e0b"></span>Manish</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Energy / Bike</div><div class="value neutral" id="kpi-m-epb">—</div><div class="sub2">(MSEB + DG) kWh ÷ bikes</div></div>
+    <div class="kpi"><div class="label">Energy Cost / Bike</div><div class="value neutral" id="kpi-m-cpb">—</div><div class="sub2">(MSEB + DG) ₹ ÷ bikes</div></div>
+    <div class="kpi"><div class="label">DG Share (kWh)</div><div class="value neutral" id="kpi-m-dg">—</div><div class="sub2">Target < 5%</div></div>
+    <div class="kpi"><div class="label">Power Factor</div><div class="value neutral" id="kpi-m-pf">—</div><div class="sub2">Target > 0.95</div></div>
+    <div class="kpi"><div class="label">PM Compliance</div><div class="value neutral" id="kpi-m-pm">—</div><div class="sub2">Target > 95%</div></div>
+    <div class="kpi"><div class="label">MTBF (hrs)</div><div class="value neutral" id="kpi-m-mtbf">—</div><div class="sub2">Run-time ÷ Breakdowns</div></div>
+    <div class="kpi"><div class="label">MTTR (mins)</div><div class="value neutral" id="kpi-m-mttr">—</div><div class="sub2">Breakdown time ÷ events</div></div>
+    <div class="kpi"><div class="label">Spare Parts Cost</div><div class="value neutral" id="kpi-m-sp">—</div><div class="sub2">Period total (₹)</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Weekly Energy Consumption — MSEB vs DG (kWh)</h3><div class="chart-box"><canvas id="chart-m-mix"></canvas></div></div>
+    <div class="card"><h3>Weekly Energy/Bike Trend (kWh)</h3><div class="chart-box"><canvas id="chart-m-epb"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>PM Schedule vs Actual — Weekly</h3><div class="chart-box"><canvas id="chart-m-pm"></canvas></div></div>
+    <div class="card"><h3>Breakdowns — Count & Minutes</h3><div class="chart-box"><canvas id="chart-m-bd"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ================================================================== DISPATCH -->
+<section id="dispatch">
+  <h2>Dispatch — Plant → Warehouse/Dealer <span class="tag">Source: Prakash · 7SKU_Dispatch</span></h2>
+  <p class="sub">Per-invoice dispatch log. Each row: Date, Invoice, SKU, Model, Vertical, Plant, From/To Warehouse, Units, Unit Price, Invoice Value, Transporter, Dispatch Status. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#10b981"></span>Prakash</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Total Units Dispatched</div><div class="value neutral" id="kpi-d-units">—</div><div class="sub2">Σ Units Dispatched</div></div>
+    <div class="kpi"><div class="label">Total Invoice Value</div><div class="value neutral" id="kpi-d-rev">—</div><div class="sub2">Σ Invoice Value (₹)</div></div>
+    <div class="kpi"><div class="label">Avg Unit Price</div><div class="value neutral" id="kpi-d-aup">—</div><div class="sub2">Value ÷ Units</div></div>
+    <div class="kpi"><div class="label">Distinct SKUs</div><div class="value neutral" id="kpi-d-skus">—</div><div class="sub2">Unique SKU Codes</div></div>
+    <div class="kpi"><div class="label">Distinct Models</div><div class="value neutral" id="kpi-d-models">—</div><div class="sub2">Unique Models</div></div>
+    <div class="kpi"><div class="label">Invoices Logged</div><div class="value neutral" id="kpi-d-inv">—</div><div class="sub2">Event count</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Monthly Dispatch — Units</h3><div class="chart-box"><canvas id="chart-d-month"></canvas></div></div>
+    <div class="card"><h3>Top 10 Models</h3><div class="chart-box"><canvas id="chart-d-top"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Vertical Split</h3><div class="chart-box"><canvas id="chart-d-vertical"></canvas></div></div>
+    <div class="card"><h3>Plant → Warehouse Flow</h3><div class="chart-box"><canvas id="chart-d-plant"></canvas></div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h3>Dispatch Event Log</h3>
+    <div class="filter-row"><input type="text" class="search" id="search-dispatch" placeholder="Search by model, SKU, vertical, warehouse..."></div>
+    <div class="tbl-wrap"><table id="tbl-dispatch-events"></table></div>
+  </div>
+</section>
+
+<!-- ================================================================== OTIF -->
+<section id="otif">
+  <h2>OTIF — On-Time In-Full <span class="tag">Source: Gurvinder · 12_OTIF</span></h2>
+  <p class="sub">Customer-committed delivery performance. Orders due, Shipped on-time, Shipped in-full, Backlog, Delays, Liquidated damages. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#06b6d4"></span>Gurvinder</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">OTIF %</div><div class="value neutral" id="kpi-o-otif">—</div><div class="sub2">Target > 95%</div><div class="formula">OnTime+InFull ÷ Due</div></div>
+    <div class="kpi"><div class="label">On-Time %</div><div class="value neutral" id="kpi-o-ot">—</div><div class="sub2">Target > 97%</div></div>
+    <div class="kpi"><div class="label">In-Full %</div><div class="value neutral" id="kpi-o-if">—</div><div class="sub2">Target > 98%</div></div>
+    <div class="kpi"><div class="label">Orders Due</div><div class="value neutral" id="kpi-o-due">—</div><div class="sub2">Period total</div></div>
+    <div class="kpi"><div class="label">Late Orders</div><div class="value neutral" id="kpi-o-late">—</div><div class="sub2">Count of missed</div></div>
+    <div class="kpi"><div class="label">Avg Delay Days</div><div class="value neutral" id="kpi-o-delay">—</div><div class="sub2">Σ delay days ÷ late</div></div>
+    <div class="kpi"><div class="label">Backlog (units)</div><div class="value neutral" id="kpi-o-back">—</div><div class="sub2">Open, past due</div></div>
+    <div class="kpi"><div class="label">Liquidated Damages</div><div class="value neutral" id="kpi-o-ld">—</div><div class="sub2">Period ₹</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Weekly OTIF % Trend</h3><div class="chart-box"><canvas id="chart-o-trend"></canvas></div></div>
+    <div class="card"><h3>Orders Flow — Due / OnTime / InFull / Both</h3><div class="chart-box"><canvas id="chart-o-flow"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ================================================================== LOGISTICS -->
+<section id="logistics">
+  <h2>Logistics <span class="tag">Source: Gurvinder · 13_Logistics</span></h2>
+  <p class="sub">Freight cost (inbound/outbound), dock-to-stock, transit time by zone (N/S/E/W), damage-in-transit, reverse logistics, business/carrier/region/warehouse MIS. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#06b6d4"></span>Gurvinder</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">Outbound Freight / Bike</div><div class="value neutral" id="kpi-l-ofb">—</div><div class="sub2">₹ ÷ bikes dispatched</div></div>
+    <div class="kpi"><div class="label">Inbound Freight / Bike</div><div class="value neutral" id="kpi-l-ifb">—</div><div class="sub2">₹ ÷ bikes equivalent</div></div>
+    <div class="kpi"><div class="label">Freight % of Sales</div><div class="value neutral" id="kpi-l-pct">—</div><div class="sub2">Target < 3.5%</div></div>
+    <div class="kpi"><div class="label">Dock-to-Stock (hrs)</div><div class="value neutral" id="kpi-l-dts">—</div><div class="sub2">Target < 24h</div></div>
+    <div class="kpi"><div class="label">Damage in Transit</div><div class="value neutral" id="kpi-l-dmg">—</div><div class="sub2">Target < 0.5%</div></div>
+    <div class="kpi"><div class="label">Reverse Logistics</div><div class="value neutral" id="kpi-l-rev">—</div><div class="sub2">RMA units / period</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Avg Transit Time by Zone (days)</h3><div class="chart-box"><canvas id="chart-l-zone"></canvas></div></div>
+    <div class="card"><h3>Return Reasons Breakdown</h3><div class="chart-box"><canvas id="chart-l-return"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Business-wise Dispatch (Units)</h3><div class="chart-box"><canvas id="chart-l-biz"></canvas></div></div>
+    <div class="card"><h3>Carrier-wise Cost (₹)</h3><div class="chart-box"><canvas id="chart-l-carrier"></canvas></div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Region-wise Units</h3><div class="chart-box"><canvas id="chart-l-region"></canvas></div></div>
+    <div class="card"><h3>Warehouse-wise Outbound Units</h3><div class="chart-box"><canvas id="chart-l-wh"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ================================================================== INVENTORY -->
+<section id="inventory">
+  <h2>Inventory & Warehouse <span class="tag">Source: Gurvinder · 14_Inventory</span></h2>
+  <p class="sub">Stock values (RM, WIP, FG), daily COGS & Revenue, stockouts, obsolete & slow-moving stock, cycle count accuracy. Owner: <span class="owner-chip"><span class="owner-dot" style="background:#06b6d4"></span>Gurvinder</span></p>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="label">RM Stock</div><div class="value neutral" id="kpi-i-rm">—</div><div class="sub2">Latest ₹ value</div></div>
+    <div class="kpi"><div class="label">WIP Stock</div><div class="value neutral" id="kpi-i-wip">—</div><div class="sub2">Latest ₹ value</div></div>
+    <div class="kpi"><div class="label">FG Stock</div><div class="value neutral" id="kpi-i-fg">—</div><div class="sub2">Latest ₹ value</div></div>
+    <div class="kpi"><div class="label">RM Days on Hand</div><div class="value neutral" id="kpi-i-rmd">—</div><div class="sub2">Target 15–30 days</div></div>
+    <div class="kpi"><div class="label">WIP Days</div><div class="value neutral" id="kpi-i-wipd">—</div><div class="sub2">Target < 3 days</div></div>
+    <div class="kpi"><div class="label">FG Days</div><div class="value neutral" id="kpi-i-fgd">—</div><div class="sub2">Target < 15 days</div></div>
+    <div class="kpi"><div class="label">Stockouts</div><div class="value neutral" id="kpi-i-so">—</div><div class="sub2">Count · period</div></div>
+    <div class="kpi"><div class="label">Cycle Count Accuracy</div><div class="value neutral" id="kpi-i-cc">—</div><div class="sub2">Target > 99%</div></div>
+  </div>
+
+  <div class="grid-2" style="margin-top:16px">
+    <div class="card"><h3>Weekly Stock Value — RM · WIP · FG</h3><div class="chart-box"><canvas id="chart-i-stock"></canvas></div></div>
+    <div class="card"><h3>Weekly COGS vs Revenue</h3><div class="chart-box"><canvas id="chart-i-flow"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ================================================================== DATA COVERAGE -->
+<section id="coverage">
+  <h2>Data Entry Coverage <span class="tag">Across all 7 workbooks</span></h2>
+  <p class="sub">Which workbooks are being populated, which are still awaiting data. Use this to chase owners.</p>
+  <div class="card">
+    <div class="tbl-wrap"><table id="tbl-coverage"></table></div>
+  </div>
+  <div class="callout ok">
+    <strong>Next review:</strong> Once Week 1 data (20–26 Apr) is in, the top-level snapshot KPIs will activate. The dashboard doesn't need to be rebuilt — just re-run the Drive sync and refresh.
+  </div>
+</section>
+
+<footer>
+  Built from 7 Google Sheets workbooks · 15-week period · <strong style="color:var(--text)">Apr 20 → Aug 2, 2026</strong><br>
+  <span style="color:var(--sub)">When new data arrives in Drive, ask me to refresh — I'll re-extract and rebuild this file.</span>
+</footer>
+
+<script>
+// ============ CONFIGURATION ============
+// Paste your Google Sheets API key between the quotes below.
+// Get one at: https://console.cloud.google.com/ → APIs & Services → Credentials
+// Restrict it to: Google Sheets API + HTTP referrers: your Netlify URL.
+const API_KEY = 'PASTE_YOUR_GOOGLE_SHEETS_API_KEY_HERE';
+
+// ============ LIVE DATA LOADER ============
+const WB_META = {"EMotorad_Workbook_Ashwin": {"id": "1f6VNItNjRWzk1J6XL00XJikTQ3oOAmC5tAHAxKSUVXA", "display_name": "Supplier Quality", "owner": "Ashwin", "area": "Supplier Quality (SQA)", "color": "#8b5cf6", "sheets": [{"name": "INDEX", "layout": "index"}, {"name": "PDI_Master_Data", "layout": "event_log"}, {"name": "NC_and_Kaizen_Register", "layout": "event_log"}, {"name": "Monthly_Summary", "layout": "monthly_summary"}, {"name": " SQA", "layout": "weekly_grid"}]}, "EMotorad_Workbook_Gurvinder": {"id": "1iymYWeBU7eNulQup5T1kGI0inuNHNJbOtkHySxJEm7k", "display_name": "Supply Chain", "owner": "Gurvinder", "area": "Planning \u00b7 OTIF \u00b7 Logistics \u00b7 Inventory", "color": "#06b6d4", "sheets": [{"name": "INDEX", "layout": "index"}, {"name": "12_OTIF", "layout": "weekly_grid"}, {"name": "13_Logistics", "layout": "weekly_grid"}, {"name": "14_Inventory", "layout": "weekly_grid"}]}, "EMotorad_Workbook_Manish": {"id": "1LdGKjt0U21gSblW6mWSY1fG9uJMPthE8jUY0QKMd5NY", "display_name": "Cost & Maintenance", "owner": "Manish", "area": "Conversion Cost & Maintenance", "color": "#f59e0b", "sheets": [{"name": "INDEX", "layout": "index"}, {"name": "8_ConvCost", "layout": "weekly_grid"}, {"name": "9_Maintenance", "layout": "weekly_grid"}]}, "EMotorad_Workbook_Prakash": {"id": "1eeD7IItaRP-S9ycGUBDPJ-OMXKRzYI1jzWV3qmoGJJM", "display_name": "ERP / Dispatch", "owner": "Prakash", "area": "ERP Line-wise Production & SKU Dispatch", "color": "#10b981", "sheets": [{"name": "INDEX", "layout": "index"}, {"name": "6_ERPLineWise", "layout": "weekly_grid"}, {"name": "7SKU_Dispatch", "layout": "event_log"}]}, "EMotorad_Workbook_Raj_IQC": {"id": "1WN97_bqICxyJ-NM60_NhZxvr3GQFwAAjlCV1-9MxeCw", "display_name": "Quality & IQC", "owner": "Raj", "area": "Quality \u00b7 IQC \u00b7 Rejection Cost", "color": "#ef4444", "sheets": [{"name": "INDEX", "layout": "index"}, {"name": "3_Quality", "layout": "weekly_grid"}, {"name": "4_IQC", "layout": "event_log"}, {"name": "16_RejCost_Rework", "layout": "weekly_grid"}]}, "EMotorad_Workbook_Rajan": {"id": "1DIEdjHKBttxGEkMeeeHqwEU5bkd9da3kpplHAYlBKAs", "display_name": "Breakdowns", "owner": "Rajan", "area": "Line-Wise Breakdown Register (LWBR)", "color": "#3b82f6", "sheets": [{"name": "INDEX", "layout": "index"}, {"name": "Dashboard", "layout": "lwbr_dashboard"}, {"name": "Vehicle_Line", "layout": "event_log"}, {"name": "Motor_Line", "layout": "event_log"}, {"name": "Battery_Line", "layout": "event_log"}, {"name": "Display_Line", "layout": "event_log"}, {"name": "Charger_Line", "layout": "event_log"}]}, "Prdocution_OEE_Raj_Rajan": {"id": "115LmfVKU71SI2T42nMLEokyWoC2bppOIoOLgGMNk_aw", "display_name": "Production & OEE", "owner": "Raj + Rajan", "area": "Production & OEE", "color": "#ec4899", "sheets": [{"name": "INDEX", "layout": "index"}, {"name": "Production_and_OEE", "layout": "production_oee"}]}};
+const WEEK_DATES = ["20-Apr", "21-Apr", "22-Apr", "23-Apr", "24-Apr", "25-Apr", "26-Apr", "27-Apr", "28-Apr", "29-Apr", "30-Apr", "01-May", "02-May", "03-May", "04-May", "05-May", "06-May", "07-May", "08-May", "09-May", "10-May", "11-May", "12-May", "13-May", "14-May", "15-May", "16-May", "17-May", "18-May", "19-May", "20-May", "21-May", "22-May", "23-May", "24-May", "25-May", "26-May", "27-May", "28-May", "29-May", "30-May", "31-May", "01-Jun", "02-Jun", "03-Jun", "04-Jun", "05-Jun", "06-Jun", "07-Jun", "08-Jun", "09-Jun", "10-Jun", "11-Jun", "12-Jun", "13-Jun", "14-Jun", "15-Jun", "16-Jun", "17-Jun", "18-Jun", "19-Jun", "20-Jun", "21-Jun", "22-Jun", "23-Jun", "24-Jun", "25-Jun", "26-Jun", "27-Jun", "28-Jun", "29-Jun", "30-Jun", "01-Jul", "02-Jul", "03-Jul", "04-Jul", "05-Jul", "06-Jul", "07-Jul", "08-Jul", "09-Jul", "10-Jul", "11-Jul", "12-Jul", "13-Jul", "14-Jul", "15-Jul", "16-Jul", "17-Jul", "18-Jul", "19-Jul", "20-Jul", "21-Jul", "22-Jul", "23-Jul", "24-Jul", "25-Jul", "26-Jul", "27-Jul", "28-Jul", "29-Jul", "30-Jul", "31-Jul", "01-Aug", "02-Aug"];
+let DATA = { workbooks: {}, generated_at: new Date().toISOString(), week_dates: WEEK_DATES };
+
+function setLoader(msg, sub, pct, err){
+  const L = document.getElementById('loader');
+  if(!L) return;
+  if(msg) document.getElementById('loader-msg').textContent = msg;
+  if(sub) document.getElementById('loader-sub').textContent = sub;
+  if(pct!==undefined) document.getElementById('loader-bar').style.width = pct+'%';
+  if(err!==undefined) document.getElementById('loader-err').textContent = err;
+}
+function hideLoader(){ document.getElementById('loader').classList.add('done'); }
+function showToast(msg, isErr){
+  const t=document.createElement('div'); t.className='toast'+(isErr?' err':'');
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 3000);
+}
+
+// Fetch all tabs of a workbook in ONE API call (batchGet).
+// Returns { sheetName: rowsArray } map.
+async function fetchWorkbookSheets(spreadsheetId, sheetNames){
+  if (API_KEY === 'PASTE_YOUR_GOOGLE_SHEETS_API_KEY_HERE') {
+    throw new Error('API_KEY not set — paste your Google Sheets API key at the top of this file.');
+  }
+  // Sheet names with digits, spaces, or special chars need single-quote wrapping +
+  // an explicit A1 range like !A1:ZZ10000 to be unambiguously parseable by Sheets API.
+  // Escape any internal single quotes by doubling.
+  const rangesParam = sheetNames.map(n => {
+    const quoted = "'" + n.replace(/'/g, "''") + "'";
+    const withRange = `${quoted}!A1:ZZ10000`;
+    return `ranges=${encodeURIComponent(withRange)}`;
+  }).join('&');
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(spreadsheetId)}/values:batchGet?key=${encodeURIComponent(API_KEY)}&${rangesParam}&majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING&_=${Date.now()}`;
+  const resp = await fetch(url, {cache:'no-store'});
+  if (!resp.ok) {
+    const errText = await resp.text();
+    throw new Error(`Sheets API ${resp.status}: ${errText.slice(0,200)}`);
+  }
+  const json = await resp.json();
+  const out = {};
+  (json.valueRanges || []).forEach((vr, i) => {
+    // vr.range looks like "'Sheet Name'!A1:Z1000" — map by index to requested sheetNames
+    out[sheetNames[i]] = vr.values || [];
+  });
+  return out;
+}
+
+// ====== SHEET PARSERS (port of Python extract_clean.py) ======
+function clean(v){
+  if (v===null||v===undefined) return null;
+  if (typeof v==='number') return v;
+  const s = String(v).trim();
+  if (s==='') return null;
+  const n = Number(s.replace(/,/g,''));
+  if (!isNaN(n) && /^-?[\d.,]+$/.test(s)) return n;
+  return s;
+}
+function numOr0(v){ const c=clean(v); return typeof c==='number'?c:0; }
+
+function parseIndex(rows){
+  const title = rows[0]?.[0]||''; const subtitle = rows[1]?.[0]||'';
+  let hi=-1;
+  for (let i=0;i<rows.length;i++){ if ((rows[i][0]||'').toString().trim()==='#'){ hi=i; break; } }
+  if (hi<0) return {title, subtitle, entries:[]};
+  const headers = rows[hi].map(c=>(c||'').toString().trim());
+  const entries=[];
+  for (let i=hi+1;i<rows.length;i++){
+    const r = rows[i]; if (!r || !r[0]) continue;
+    const e={};
+    headers.forEach((h,j)=>{ if(h && j<r.length) e[h]=r[j]==null?'':String(r[j]); });
+    entries.push(e);
+  }
+  return {title, subtitle, entries};
+}
+
+function parseWeeklyGrid(rows){
+  const title = rows[0]?.[0]||''; const subtitle = rows[1]?.[0]||'';
+  let mhi=-1;
+  for (let i=0;i<rows.length;i++){ if ((rows[i][0]||'').toString().trim()==='Metric'){ mhi=i; break; } }
+  if (mhi<0) return null;
+  const sections=[]; let cur={name:'Metrics', metrics:[]};
+  for (let i=mhi+1;i<rows.length;i++){
+    const r=rows[i]; if (!r || !r[0]) continue;
+    const first=(r[0]||'').toString().trim();
+    if (!first) continue;
+    const nonEmptyTail = r.slice(1,120).filter(c=>c!=null && String(c).trim()!=='').length;
+    if (first.startsWith('──') || first.startsWith('KPI ') || (nonEmptyTail===0 && first)){
+      if (cur.metrics.length) sections.push(cur);
+      cur = {name: first.replace(/──/g,'').trim(), metrics:[]};
+      continue;
+    }
+    const n=r.length;
+    const periodTotal = numOr0(r[n-4]);
+    const notes = r[n-3]==null?'':String(r[n-3]);
+    const unit = r[n-2]==null?'':String(r[n-2]);
+    const target = r[n-1]==null?'':String(r[n-1]);
+    const daily=[]; const weekly_totals=[];
+    for (let w=0; w<15; w++){
+      for (let d=0; d<7; d++){ daily.push(numOr0(r[1+w*8+d])); }
+      weekly_totals.push(numOr0(r[1+w*8+7]));
+    }
+    cur.metrics.push({name:first, unit, target, notes, period_total: periodTotal, weekly_totals, daily});
+  }
+  if (cur.metrics.length) sections.push(cur);
+  return {title, subtitle, layout:'weekly_grid', sections};
+}
+
+function parseProductionOEE(rows){
+  const title = rows[0]?.[0]||''; const subtitle = rows[1]?.[0]||'';
+  const sections=[]; let cur=null;
+  for (let i=4;i<rows.length;i++){
+    const r=rows[i]; if (!r) continue;
+    const c0=clean(r[0]), c1=clean(r[1]), c2=clean(r[2]);
+    if (c0 && !c1){
+      if (cur && cur.metrics.length) sections.push(cur);
+      cur = {name:String(c0), metrics:[]};
+    } else if (c1!=null && cur){
+      const target = r[3]==null?'':String(r[3]);
+      const monthly = [numOr0(r[4]),numOr0(r[5]),numOr0(r[6]),numOr0(r[7])];
+      const daily=[]; const weekly_totals=[];
+      for (let w=0;w<15;w++){
+        for (let d=0;d<7;d++) daily.push(numOr0(r[9+w*8+d]));
+        weekly_totals.push(numOr0(r[9+w*8+7]));
+      }
+      cur.metrics.push({name:String(c1), sub_metric:c2?String(c2):'', target, monthly, weekly_totals, daily});
+    }
+  }
+  if (cur && cur.metrics.length) sections.push(cur);
+  return {title, subtitle, layout:'production_oee', monthly_columns:['Apr-26','May-26','Jun-26','Jul-26'], sections};
+}
+
+function parseEventLog(rows){
+  const title = rows[0]?.[0]||''; const subtitle = rows[1]?.[0]||'';
+  let hi=-1;
+  for (let i=0;i<Math.min(8,rows.length);i++){
+    const ne = (rows[i]||[]).filter(c=>c!=null && String(c).trim()!=='').length;
+    if (ne>=4 && i>=2){ hi=i; break; }
+  }
+  if (hi<0) return {title, subtitle, layout:'event_log', headers:[], rows:[], total_rows_capacity:0, populated_rows:0};
+  let headers = rows[hi].map(c=>(c||'').toString().trim());
+  while (headers.length && !headers[headers.length-1]) headers.pop();
+  const dataRows=[]; let pop=0;
+  for (let i=hi+1;i<rows.length;i++){
+    const r=rows[i]; const vals = headers.map((_,j)=>clean(r[j]));
+    const has = vals.some(v=> v!=null && v!==0 && v!=='0' && v!=='' && v!=='Dec-99');
+    if (has){ pop++; dataRows.push(vals); }
+  }
+  return {title, subtitle, layout:'event_log', headers, rows:dataRows.slice(0,200), total_rows_capacity: rows.length-hi-1, populated_rows:pop};
+}
+
+function parseMonthlySummary(rows){
+  const title = rows[0]?.[0]||''; const subtitle = rows[1]?.[0]||'';
+  let hi=-1;
+  for (let i=0;i<rows.length;i++){ if ((rows[i][0]||'').toString().trim()==='Month'){ hi=i; break; } }
+  if (hi<0) return null;
+  let headers = rows[hi].map(c=>(c||'').toString().trim());
+  while (headers.length && !headers[headers.length-1]) headers.pop();
+  const data=[];
+  for (let i=hi+1;i<rows.length;i++){
+    const r=rows[i]; const vals = headers.map((_,j)=>clean(r[j]));
+    if (vals[0]) data.push(vals);
+  }
+  return {title, subtitle, layout:'monthly_summary', headers, rows:data};
+}
+
+function parseLWBRDashboard(rows){
+  const title = rows[0]?.[0]||''; const subtitle = rows[1]?.[0]||'';
+  let hi=-1;
+  for (let i=0;i<rows.length;i++){ if ((rows[i][0]||'').toString().trim()==='S.No'){ hi=i; break; } }
+  if (hi<0) return null;
+  let headers = rows[hi].map(c=>(c||'').toString().trim());
+  while (headers.length && !headers[headers.length-1]) headers.pop();
+  const data=[];
+  for (let i=hi+1;i<rows.length;i++){
+    const r=rows[i]; const vals = headers.map((_,j)=>clean(r[j]));
+    if (vals[1]) data.push(vals);
+  }
+  return {title, subtitle, layout:'monthly_summary', headers, rows:data};
+}
+
+function parseByLayout(rows, layout){
+  let parsed = null;
+  if (layout==='weekly_grid') parsed = parseWeeklyGrid(rows);
+  else if (layout==='production_oee') parsed = parseProductionOEE(rows);
+  else if (layout==='event_log') parsed = parseEventLog(rows);
+  else if (layout==='monthly_summary') parsed = parseMonthlySummary(rows);
+  else if (layout==='lwbr_dashboard') parsed = parseLWBRDashboard(rows);
+  // Always return an object so renderers don't trip on null.
+  return parsed || {layout: layout||'unknown', title:'', subtitle:'', sections:[], rows:[], headers:[]};
+}
+
+async function loadWorkbook(wbKey, meta, onProgress){
+  const wb = {name:wbKey, display_name:meta.display_name, owner:meta.owner, area:meta.area,
+    color:meta.color, file_id:meta.id, view_url:`https://docs.google.com/spreadsheets/d/${meta.id}/edit`,
+    index:null, sheets:{}};
+  const names = meta.sheets.map(s => s.name);
+  try {
+    const sheetsData = await fetchWorkbookSheets(meta.id, names);
+    for (const s of meta.sheets){
+      const rows = sheetsData[s.name] || [];
+      if (s.layout==='index'){ wb.index = parseIndex(rows); }
+      else { wb.sheets[s.name] = parseByLayout(rows, s.layout); }
+      if (onProgress) onProgress(wbKey, s.name, null);
+    }
+  } catch(e){
+    console.error('Failed fetching workbook', wbKey, e);
+    // Still call onProgress for each sheet so progress bar advances + errors surface
+    for (const s of meta.sheets){
+      if (onProgress) onProgress(wbKey, s.name, e.message);
+    }
+  }
+  return wb;
+}
+
+async function loadAllData(){
+  const keys = Object.keys(WB_META);
+  const total = keys.reduce((a,k)=>a+WB_META[k].sheets.length, 0);
+  let done = 0;
+  const errors = [];
+  const onProgress = (wbKey, sheet, err) => {
+    done++;
+    const pct = Math.round(done*100/total);
+    setLoader(null, `${done}/${total} sheets fetched · ${WB_META[wbKey].display_name} · ${sheet}`, pct);
+    if (err) errors.push(`${wbKey}/${sheet}: ${err}`);
+  };
+  // Load workbooks in parallel, but sheets within a workbook sequentially to avoid rate-limiting
+  const results = await Promise.all(keys.map(k => loadWorkbook(k, WB_META[k], onProgress)));
+  const wbs = {};
+  keys.forEach((k,i)=> wbs[k] = results[i]);
+  DATA = {workbooks: wbs, generated_at: new Date().toISOString(), week_dates: WEEK_DATES};
+  if (errors.length) setLoader(null, null, null, `${errors.length} sheet(s) failed. Check console. Sheets may not be published-to-web yet.`);
+  return errors;
+}
+
+function updateTimestamp(){
+  const now = new Date();
+  const s = now.toLocaleString('en-IN', {day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true});
+  document.getElementById('hdr-generated').innerHTML = 'Last refreshed · <strong>'+s+'</strong>';
+}
+
+async function refreshData(){
+  const btn = document.getElementById('btn-refresh');
+  const icon = document.getElementById('btn-refresh-icon');
+  if (btn.disabled) return;
+  btn.disabled = true; icon.innerHTML = '<span class="spin"></span>';
+  try {
+    const errors = await loadAllData();
+    // Each chart helper now destroys its predecessor via Chart.getChart().
+    renderAll();
+    updateTimestamp();
+    showToast(errors.length ? `Refreshed with ${errors.length} warning(s)` : 'Data refreshed successfully', errors.length>0);
+  } catch(e){
+    showToast('Refresh failed: '+e.message, true);
+    console.error(e);
+  } finally {
+    btn.disabled = false; icon.innerHTML = '↻';
+  }
+}
+
+function renderAll(){
+  renderSnapshot(); renderProduction(); renderERP(); renderQuality();
+  renderLWBR(); renderIQC(); renderSQA(); renderRejCost();
+  renderConvCost(); renderMaint(); renderDispatch(); renderOTIF();
+  renderLogistics(); renderInventory(); renderCoverage();
+}
+
+// Kick off initial load
+(async ()=>{
+  if (API_KEY === 'PASTE_YOUR_GOOGLE_SHEETS_API_KEY_HERE') {
+    setLoader('API key not configured', 'Edit index.html and replace PASTE_YOUR_GOOGLE_SHEETS_API_KEY_HERE with your Google Sheets API key. See: https://console.cloud.google.com/ → APIs & Services → Credentials.', 100, 'API_KEY constant not set.');
+    return;
+  }
+  try {
+    const errors = await loadAllData();
+    renderAll();
+    updateTimestamp();
+    setTimeout(hideLoader, 300);
+  } catch(e){
+    setLoader('Failed to load data', 'Check: (1) Sheets are shared "Anyone with the link can view". (2) API key is valid and restricted to *.netlify.app/* referrer. (3) Google Sheets API is enabled in your GCP project. Error: '+e.message, 100, e.message);
+    console.error(e);
+  }
+})();
+
+// ============ RENDER HELPERS (unchanged from static version) ============
+
+const WEEKS = 15;
+const MONTH_LABELS = ['Apr-26','May-26','Jun-26','Jul-26'];
+
+// ============ HELPERS ============
+const safe = v => (typeof v === 'number' && !isNaN(v)) ? v : 0;
+const sum = arr => (arr||[]).reduce((a,b) => a+safe(b), 0);
+const fmtInt = v => {
+  if (v===null||v===undefined||v===''||v===0) return v===0?'0':'—';
+  if (typeof v !== 'number') return String(v);
+  if (Math.abs(v) >= 1e7) return (v/1e7).toFixed(2)+' Cr';
+  if (Math.abs(v) >= 1e5) return (v/1e5).toFixed(2)+' L';
+  if (Math.abs(v) >= 1000) return v.toLocaleString('en-IN');
+  if (v%1 !== 0) return v.toFixed(2);
+  return v.toLocaleString('en-IN');
+};
+const fmtCur = v => (v===0||v===null||v===undefined)?'—':'₹'+fmtInt(v);
+const fmtPct = (num, den, digits=1) => {
+  if (!num || !den) return '—';
+  return (100*num/den).toFixed(digits) + '%';
+};
+const pctStatus = (v, target, higherBetter=true) => {
+  if (v===null||v===undefined||v==='') return 'neutral';
+  const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[%,₹\s]/g,''));
+  if (isNaN(n) || n === 0) return 'neutral';
+  if (higherBetter) return n >= target ? 'ok' : (n >= target*0.9 ? 'warn' : 'bad');
+  return n <= target ? 'ok' : (n <= target*1.1 ? 'warn' : 'bad');
+};
+
+// Find a metric object by wb/sheet/name
+function getMetric(wbKey, sheetName, searchName){
+  const wb = DATA.workbooks[wbKey]; if (!wb) return null;
+  const sd = wb.sheets[sheetName]; if (!sd) return null;
+  const secs = sd.sections || [];
+  for (const sec of secs){
+    for (const m of sec.metrics||[]){
+      const full = (m.name + ' ' + (m.sub_metric||'')).toLowerCase();
+      if (full.includes(searchName.toLowerCase()) || m.name.toLowerCase().includes(searchName.toLowerCase())) return m;
+    }
+  }
+  return null;
+}
+// Get period total for a metric (sums weekly_totals or period_total)
+function metricTotal(m){ if(!m) return 0; return safe(m.period_total) || sum(m.weekly_totals); }
+// Get monthly totals for production/oee
+function metricMonthly(m){ if(!m) return [0,0,0,0]; return (m.monthly||[0,0,0,0]).map(safe); }
+// Get weekly totals
+function metricWeekly(m){ if(!m) return new Array(WEEKS).fill(0); return (m.weekly_totals||new Array(WEEKS).fill(0)).map(safe); }
+
+// Set KPI value + status
+function setKpi(id, value, statusClass='neutral', sub=null){
+  const el = document.getElementById(id); if (!el) return;
+  el.textContent = value;
+  el.className = 'value ' + statusClass;
+  if (sub){
+    const subEl = el.nextElementSibling;
+    if (subEl && subEl.classList.contains('sub2')) subEl.textContent = sub;
+  }
+}
+
+// Chart style defaults
+Chart.defaults.color = '#8b9bb3';
+Chart.defaults.borderColor = '#1f2a3a';
+Chart.defaults.font.family = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Arial, sans-serif";
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+
+const COLORS = {
+  ebike: '#3b82f6', motor: '#10b981', battery: '#f59e0b', display: '#a78bfa',
+  charger: '#ec4899', frame: '#22d3ee', vehicle: '#3b82f6',
+  man: '#6366f1', machine: '#0ea5e9', material: '#ef4444', method: '#f59e0b', erp: '#8b5cf6',
+  ok: '#10b981', warn: '#f59e0b', bad: '#ef4444', target: '#64748b'
+};
+
+function destroyChartOn(el){
+  if (!el) return;
+  const existing = Chart.getChart(el);
+  if (existing) existing.destroy();
+}
+function barChart(id, labels, datasets, opts={}){
+  const el = document.getElementById(id); if (!el) return null;
+  destroyChartOn(el);
+  return new Chart(el, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: Object.assign({
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: datasets.length>1, position:'top', align:'end' }, tooltip: { mode:'index', intersect:false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.03)' }, stacked: opts.stacked||false },
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, stacked: opts.stacked||false, ticks:{callback: v=> fmtInt(v)} }
+      }
+    }, opts)
+  });
+}
+function lineChart(id, labels, datasets, opts={}){
+  const el = document.getElementById(id); if(!el) return null;
+  destroyChartOn(el);
+  return new Chart(el, {
+    type: 'line',
+    data: { labels, datasets: datasets.map(d=>Object.assign({tension:.3, borderWidth:2, pointRadius:3, pointHoverRadius:5}, d)) },
+    options: Object.assign({
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: datasets.length>1, position:'top', align:'end' }, tooltip: { mode:'index', intersect:false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.03)' } },
+        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks:{callback: v=> fmtInt(v)} }
+      }
+    }, opts)
+  });
+}
+function doughnutChart(id, labels, data, colors){
+  const el = document.getElementById(id); if(!el) return null;
+  destroyChartOn(el);
+  return new Chart(el, {
+    type: 'doughnut',
+    data: { labels, datasets:[{ data, backgroundColor: colors, borderColor: '#0b0f14', borderWidth: 2 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 12, boxWidth: 10 } } } }
+  });
+}
+
+function renderTableRows(tbl, headers, rows, opts={}){
+  const el = (typeof tbl === 'string') ? document.getElementById(tbl) : tbl;
+  if (!el) return;
+  const thead = `<thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead>`;
+  const body = rows.length ? `<tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${typeof c==='number'?'num':''}">${c===null||c===undefined||c===''?'<span style="color:var(--sub)">—</span>':(typeof c==='number'?fmtInt(c):c)}</td>`).join('')}</tr>`).join('')}</tbody>` : `<tbody><tr><td colspan="${headers.length}" class="empty">No data yet — populate source sheet to see rows here.</td></tr></tbody>`;
+  el.innerHTML = thead + body;
+}
+
+// ============ SNAPSHOT ============
+function renderSnapshot(){
+  document.getElementById('hdr-generated').innerHTML = 'Generated · <strong>'+new Date(DATA.generated_at).toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'})+'</strong>';
+
+  // Units Produced (e-bike)
+  const ebikeProd = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','# Units Produced · e-bike');
+  const ebikeTot = ebikeProd ? metricMonthly(ebikeProd).reduce((a,b)=>a+b,0) + sum(ebikeProd.weekly_totals) : 0;
+  // Use monthly if available, else weekly
+  const ebikePeriod = ebikeProd ? (sum(metricMonthly(ebikeProd))||sum(ebikeProd.weekly_totals)) : 0;
+  setKpi('kpi-prod', ebikePeriod > 0 ? fmtInt(ebikePeriod) : '—', ebikePeriod>0?'ok':'neutral');
+
+  // E-Bike SPR
+  const spr = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','SPR % · e-bike');
+  const sprVal = spr ? (sum(metricMonthly(spr))||sum(spr.weekly_totals))/4 : 0;
+  setKpi('kpi-spr', sprVal>0?sprVal.toFixed(1)+'%':'—', pctStatus(sprVal,90));
+
+  // OEE proxy = Factory Utilization × Uptime × avg-SPR (use real field if present)
+  const util = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Factory Utilization');
+  const uptime = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Uptime');
+  const utilVal = util ? sum(metricMonthly(util))/4 : 0;
+  const uptimeVal = uptime ? sum(metricMonthly(uptime))/4 : 0;
+  const oeeProxy = (utilVal && uptimeVal && sprVal) ? (utilVal*uptimeVal*sprVal)/1e4 : 0;
+  setKpi('kpi-oee', oeeProxy>0?oeeProxy.toFixed(1)+'%':'—', pctStatus(oeeProxy,60));
+
+  // IQC Reject %
+  const qInsp = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality','E-Bike — units inspected');
+  const qPass = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality','E-Bike — units passed first-time');
+  const iqcEvents = DATA.workbooks.EMotorad_Workbook_Raj_IQC.sheets['4_IQC'];
+  // We'll compute from event log rows (if populated)
+  let iqcRec = 0, iqcRej = 0;
+  const iqcRows = (iqcEvents && iqcEvents.rows) || [];
+  const iqcH = (iqcEvents && iqcEvents.headers) || [];
+  const idxRec = iqcH.indexOf('Received Qty'), idxRej = iqcH.indexOf('Rejected Qty');
+  for (const r of iqcRows){
+    iqcRec += safe(r[idxRec]); iqcRej += safe(r[idxRej]);
+  }
+  const iqcPct = iqcRec>0 ? (iqcRej*100/iqcRec) : 0;
+  setKpi('kpi-iqc', iqcRec>0?iqcPct.toFixed(2)+'%':'—', pctStatus(iqcPct,1,false));
+
+  // Conversion Cost / Unit
+  const cc = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Conversion Cost per Unit');
+  const ccVal = cc ? (sum(metricMonthly(cc))/Math.max(1,metricMonthly(cc).filter(x=>x>0).length))||0 : 0;
+  setKpi('kpi-conv', ccVal>0?fmtCur(ccVal):'—', pctStatus(ccVal,1350,false));
+
+  // OTIF %
+  const otifDue = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','Orders due');
+  const otifBoth = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','on-time AND in-full');
+  const dueTot = metricTotal(otifDue), bothTot = metricTotal(otifBoth);
+  const otifPct = dueTot>0 ? (bothTot*100/dueTot) : 0;
+  setKpi('kpi-otif', dueTot>0?otifPct.toFixed(1)+'%':'—', pctStatus(otifPct,95));
+
+  // Total Downtime: sum over 5 LWBR line event logs (Total Minutes col)
+  let totalMins = 0, totalLoss = 0, totalEvents = 0;
+  for (const ln of ['Vehicle_Line','Motor_Line','Battery_Line','Display_Line','Charger_Line']){
+    const sd = DATA.workbooks.EMotorad_Workbook_Rajan.sheets[ln];
+    if (!sd||!sd.rows) continue;
+    const h = sd.headers||[];
+    const iMin = h.indexOf('Total Minutes');
+    const iLoss = h.indexOf('Loss Numbers');
+    for (const r of sd.rows){
+      totalMins += safe(r[iMin]);
+      totalLoss += safe(r[iLoss]);
+      totalEvents++;
+    }
+  }
+  setKpi('kpi-down', totalMins>0?fmtInt(totalMins)+' min':'—', totalMins>0?'warn':'neutral');
+
+  // SCAR Open (from NC register)
+  const scarSheet = DATA.workbooks.EMotorad_Workbook_Ashwin.sheets.NC_and_Kaizen_Register;
+  let scarOpen = 0;
+  if (scarSheet && scarSheet.rows){
+    const h = scarSheet.headers||[];
+    const iStatus = h.indexOf('Status');
+    for (const r of scarSheet.rows){
+      const st = (r[iStatus]||'').toString().toLowerCase();
+      if (st && st !== 'closed') scarOpen++;
+    }
+  }
+  setKpi('kpi-scar', scarOpen>0?fmtInt(scarOpen):'—', scarOpen>0?'warn':'neutral');
+}
+
+// ============ PRODUCTION & OEE ============
+function renderProduction(){
+  const wb = DATA.workbooks.Prdocution_OEE_Raj_Rajan;
+  const sheet = wb.sheets.Production_and_OEE;
+  // KPIs
+  const ebike = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','# Units Produced · e-bike');
+  const ebikeSPR = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','SPR % · e-bike');
+  const util = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Factory Utilization');
+  const uptime = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Uptime');
+  const cc = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Conversion Cost per Unit');
+  const scrap = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Scrap ₹/unit · e-bike');
+
+  const ebikeTot = ebike ? sum(metricMonthly(ebike))||sum(ebike.weekly_totals) : 0;
+  setKpi('kpi-prod-ebike', ebikeTot>0?fmtInt(ebikeTot):'—', ebikeTot>0?'ok':'neutral');
+  const sprVal = ebikeSPR ? sum(metricMonthly(ebikeSPR))/Math.max(1,metricMonthly(ebikeSPR).filter(x=>x>0).length) : 0;
+  setKpi('kpi-prod-spr', sprVal>0?sprVal.toFixed(1)+'%':'—', pctStatus(sprVal,90));
+  const utilVal = util ? sum(metricMonthly(util))/Math.max(1,metricMonthly(util).filter(x=>x>0).length) : 0;
+  setKpi('kpi-prod-util', utilVal>0?utilVal.toFixed(1)+'%':'—', pctStatus(utilVal,75));
+  const upVal = uptime ? sum(metricMonthly(uptime))/Math.max(1,metricMonthly(uptime).filter(x=>x>0).length) : 0;
+  setKpi('kpi-prod-uptime', upVal>0?upVal.toFixed(1)+'%':'—', pctStatus(upVal,95));
+  const ccVal = cc ? sum(metricMonthly(cc))/Math.max(1,metricMonthly(cc).filter(x=>x>0).length) : 0;
+  setKpi('kpi-prod-cc', ccVal>0?fmtCur(ccVal):'—', pctStatus(ccVal,1350,false));
+  const scrapVal = scrap ? sum(metricMonthly(scrap))/Math.max(1,metricMonthly(scrap).filter(x=>x>0).length) : 0;
+  setKpi('kpi-prod-scrap', scrapVal>0?fmtCur(scrapVal):'—', pctStatus(scrapVal,73,false));
+
+  // Chart: Monthly units by component
+  const comps = ['e-bike','Motor','Battery','Display','Charger'];
+  const monthlyByComp = comps.map(c=>{
+    const m = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','# Units Produced · '+c);
+    return m ? metricMonthly(m) : [0,0,0,0];
+  });
+  barChart('chart-prod-monthly', MONTH_LABELS,
+    comps.map((c,i)=>({ label:c, data:monthlyByComp[i], backgroundColor: COLORS[c.toLowerCase().replace('-','')]||'#6366f1', borderRadius:3 }))
+  );
+
+  // Chart: SPR by component
+  const sprByComp = comps.map(c=>{
+    const m = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','SPR % · '+c);
+    return m ? metricMonthly(m) : [0,0,0,0];
+  });
+  lineChart('chart-prod-spr', MONTH_LABELS,
+    comps.map((c,i)=>({ label:c, data:sprByComp[i], borderColor: COLORS[c.toLowerCase().replace('-','')]||'#6366f1', backgroundColor: 'transparent' }))
+    .concat([{ label:'Target 90%', data:[90,90,90,90], borderColor: '#64748b', borderDash:[5,5], pointRadius:0, backgroundColor:'transparent'}])
+  );
+
+  // Weekly e-bike production
+  const weeklyEbike = ebike ? metricWeekly(ebike) : new Array(WEEKS).fill(0);
+  barChart('chart-prod-weekly', WEEK_DATES.filter((_,i)=>i%7===0).map((d,i)=>`W${i+1}`),
+    [{ label:'Units', data: weeklyEbike, backgroundColor: COLORS.ebike, borderRadius:3 }]
+  );
+
+  // Delivery vs Demand
+  const ebikeDemand = getMetric('Prdocution_OEE_Raj_Rajan','Production_and_OEE','Business Demand');
+  const demandMonthly = ebikeDemand ? metricMonthly(ebikeDemand) : [0,0,0,0];
+  const prodMonthly = ebike ? metricMonthly(ebike) : [0,0,0,0];
+  barChart('chart-prod-delivery', MONTH_LABELS, [
+    {label:'Actual Production', data:prodMonthly, backgroundColor:COLORS.ok, borderRadius:3},
+    {label:'Business Demand', data:demandMonthly, backgroundColor:COLORS.target, borderRadius:3}
+  ]);
+
+  // Full metric matrix table
+  const rows = [];
+  for (const sec of sheet.sections){
+    rows.push([`<strong style="color:var(--muted)">${sec.name}</strong>`,'','','','','']);
+    for (const m of sec.metrics){
+      const mon = metricMonthly(m);
+      rows.push([
+        `${m.name}${m.sub_metric?' · <span style="color:var(--sub)">'+m.sub_metric+'</span>':''}`,
+        m.target||'—', mon[0], mon[1], mon[2], mon[3]
+      ]);
+    }
+  }
+  renderTableRows('tbl-prod-matrix',
+    ['Metric · Sub-metric','Target','Apr-26','May-26','Jun-26','Jul-26'],
+    rows
+  );
+}
+
+// ============ ERP LINE-WISE ============
+function renderERP(){
+  const wb = DATA.workbooks.EMotorad_Workbook_Prakash;
+  const sheet = wb.sheets['6_ERPLineWise'];
+  const lines = ['Vehicle','Battery','Motor','Display','Charger','Frame'];
+  const fields = ['WO opened','WO closed','Units planned','Units produced','Units rejected','Downtime','Manhours'];
+
+  // Build totals matrix
+  const totals = {};
+  for (const ln of lines){
+    totals[ln] = {};
+    for (const f of fields){
+      const m = getMetric('EMotorad_Workbook_Prakash','6_ERPLineWise', f+' — '+ln);
+      totals[ln][f] = metricTotal(m);
+    }
+  }
+  // Schedule Adherence = Produced ÷ Planned
+  const adhData = lines.map(ln => totals[ln]['Units planned']>0 ? (totals[ln]['Units produced']*100/totals[ln]['Units planned']) : 0);
+  barChart('chart-erp-adherence', lines, [{ label:'Adherence %', data:adhData, backgroundColor:lines.map(l=>COLORS[l.toLowerCase()]||'#6366f1'), borderRadius:3 }]);
+
+  const rejData = lines.map(ln => totals[ln]['Units produced']>0 ? (totals[ln]['Units rejected']*100/totals[ln]['Units produced']) : 0);
+  barChart('chart-erp-reject', lines, [{ label:'Reject %', data:rejData, backgroundColor:COLORS.bad, borderRadius:3 }]);
+
+  const dtData = lines.map(ln => totals[ln]['Downtime']);
+  barChart('chart-erp-downtime', lines, [{ label:'Downtime (min)', data:dtData, backgroundColor:COLORS.warn, borderRadius:3 }]);
+
+  const mhData = lines.map(ln => totals[ln]['Units produced']>0 ? (totals[ln]['Manhours']/totals[ln]['Units produced']) : 0);
+  barChart('chart-erp-mhu', lines, [{ label:'Manhours / Unit', data:mhData, backgroundColor:COLORS.erp, borderRadius:3 }]);
+
+  const woData = lines.map(ln => totals[ln]['WO opened']>0 ? (totals[ln]['WO closed']*100/totals[ln]['WO opened']) : 0);
+  barChart('chart-erp-wo', lines, [{ label:'WO Closed %', data:woData, backgroundColor:COLORS.ok, borderRadius:3 }]);
+
+  // Scorecard
+  const scoreRows = lines.map(ln => [ln, totals[ln]['WO opened'], totals[ln]['WO closed'], totals[ln]['Units planned'], totals[ln]['Units produced'], totals[ln]['Units rejected'], totals[ln]['Downtime'], totals[ln]['Manhours']]);
+  renderTableRows('tbl-erp-scorecard', ['Line','WO Opened','WO Closed','Units Planned','Units Produced','Units Rejected','Downtime (min)','Manhours'], scoreRows);
+}
+
+// ============ QUALITY & SPR ============
+function renderQuality(){
+  const comps = ['E-Bike','Battery','Motor','Display','Charger','Frame'];
+  const sprVals = comps.map(c=>{
+    const insp = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality', c+' — units inspected');
+    const pass = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality', c+' — units passed first-time');
+    const iTot = metricTotal(insp), pTot = metricTotal(pass);
+    return iTot>0 ? (pTot*100/iTot) : 0;
+  });
+  const ids = ['kpi-q-ebike','kpi-q-bat','kpi-q-motor','kpi-q-disp','kpi-q-ch','kpi-q-fr'];
+  comps.forEach((c,i)=> setKpi(ids[i], sprVals[i]>0 ? sprVals[i].toFixed(1)+'%':'—', pctStatus(sprVals[i],90)));
+
+  // SPR chart
+  barChart('chart-q-spr', comps, [
+    {label:'SPR %', data:sprVals, backgroundColor: comps.map(c=>COLORS[c.toLowerCase().replace('-','')]||'#6366f1'), borderRadius:3},
+  ], { plugins:{ legend:{display:false}, tooltip:{} } });
+
+  // Defect mix
+  const dc = ['Cosmetic','Functional','Assembly','Electrical','Mechanical'];
+  const dcData = dc.map(d=>{
+    const m = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality', d+' defects');
+    return metricTotal(m);
+  });
+  const hasDef = dcData.some(v=>v>0);
+  doughnutChart('chart-q-defects', dc, hasDef ? dcData : dc.map(()=>1),
+    ['#ef4444','#f59e0b','#a78bfa','#22d3ee','#10b981']);
+
+  // Weekly SPR trend
+  const ebikeInsp = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality','E-Bike — units inspected');
+  const ebikePass = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality','E-Bike — units passed first-time');
+  const wInsp = metricWeekly(ebikeInsp), wPass = metricWeekly(ebikePass);
+  const weeklyPct = wInsp.map((v,i)=> v>0?(wPass[i]*100/v):0);
+  lineChart('chart-q-ebike-wk', WEEK_DATES.filter((_,i)=>i%7===0).map((d,i)=>`W${i+1}`),
+    [{label:'E-Bike SPR %', data:weeklyPct, borderColor:COLORS.ebike, backgroundColor:'transparent'},
+     {label:'Target 90%', data:new Array(WEEKS).fill(90), borderColor:COLORS.target, borderDash:[5,5], pointRadius:0, backgroundColor:'transparent'}]
+  );
+
+  // Rework flow
+  const sent = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality','Units sent to rework');
+  const released = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality','Rework success');
+  const scrapped = getMetric('EMotorad_Workbook_Raj_IQC','3_Quality','Rework scrapped');
+  barChart('chart-q-rework', ['Sent','Released','Scrapped'], [
+    {label:'Units', data:[metricTotal(sent), metricTotal(released), metricTotal(scrapped)], backgroundColor:[COLORS.warn, COLORS.ok, COLORS.bad], borderRadius:3},
+  ], {plugins:{legend:{display:false}}});
+}
+
+// ============ LWBR 4M BREAKDOWNS ============
+function renderLWBR(){
+  const wb = DATA.workbooks.EMotorad_Workbook_Rajan;
+  const lines = ['Vehicle_Line','Motor_Line','Battery_Line','Display_Line','Charger_Line'];
+
+  let totalMins=0, totalLoss=0, totalEvents=0;
+  const byLine = {}, by4M = {}, byType = {}, byMonth = {};
+  const recentEvents = [];
+
+  for (const ln of lines){
+    const sd = wb.sheets[ln];
+    if (!sd || !sd.rows) continue;
+    const h = sd.headers||[];
+    const iDate = h.indexOf('Date'), i4M = h.indexOf('Type - 4M'), iType = h.indexOf('Breakdown type');
+    const iMin = h.indexOf('Total Minutes'), iLoss = h.indexOf('Loss Numbers'), iMonth = h.indexOf('Month'), iRem = h.indexOf('Remarks');
+    byLine[ln] = {mins:0, loss:0, events:0};
+    for (const r of sd.rows){
+      const mins = safe(r[iMin]), loss = safe(r[iLoss]), fourM = (r[i4M]||'').toString(), bt = (r[iType]||'').toString(), mon = (r[iMonth]||'').toString();
+      totalMins += mins; totalLoss += loss; totalEvents++;
+      byLine[ln].mins += mins; byLine[ln].loss += loss; byLine[ln].events++;
+      if (fourM){ by4M[fourM] = (by4M[fourM]||0) + mins; }
+      if (bt){ byType[bt] = (byType[bt]||0) + mins; }
+      if (mon && mon !== 'Dec-99'){ byMonth[mon] = byMonth[mon] || {}; byMonth[mon][ln] = (byMonth[mon][ln]||0) + mins; }
+      recentEvents.push({line: ln.replace('_Line',''), date: r[iDate], fourM, bt, mins, loss, month: mon, remarks: r[iRem]});
+    }
+  }
+
+  setKpi('kpi-lwbr-mins', totalMins>0?fmtInt(totalMins):'—', totalMins>0?'warn':'neutral');
+  setKpi('kpi-lwbr-units', totalLoss>0?fmtInt(totalLoss):'—', totalLoss>0?'warn':'neutral');
+  setKpi('kpi-lwbr-events', fmtInt(totalEvents), totalEvents>0?'warn':'neutral');
+  const top4M = Object.entries(by4M).sort((a,b)=>b[1]-a[1])[0];
+  setKpi('kpi-lwbr-4m', top4M?top4M[0]:'—', top4M?'warn':'neutral', top4M?fmtInt(top4M[1])+' mins':'By downtime');
+  const topLine = Object.entries(byLine).sort((a,b)=>b[1].mins-a[1].mins)[0];
+  setKpi('kpi-lwbr-line', topLine&&topLine[1].mins>0?topLine[0].replace('_Line',''):'—', topLine&&topLine[1].mins>0?'warn':'neutral', topLine&&topLine[1].mins>0?fmtInt(topLine[1].mins)+' mins':'By downtime');
+  setKpi('kpi-lwbr-intensity', totalEvents>0?(totalLoss/totalEvents).toFixed(2):'—', 'neutral');
+
+  // Chart by line
+  barChart('chart-lwbr-line', lines.map(l=>l.replace('_Line','')), [{
+    label:'Downtime (min)', data:lines.map(l=>byLine[l]?byLine[l].mins:0),
+    backgroundColor: lines.map(l=>COLORS[l.replace('_Line','').toLowerCase()]||'#6366f1'), borderRadius:3
+  }], {plugins:{legend:{display:false}}});
+
+  // 4M doughnut
+  const fmLabels = Object.keys(by4M);
+  const fmData = Object.values(by4M);
+  doughnutChart('chart-lwbr-4m', fmLabels.length?fmLabels:['Man','Machine','Material','Method','ERP'],
+    fmLabels.length?fmData:[1,1,1,1,1],
+    [COLORS.man, COLORS.machine, COLORS.material, COLORS.method, COLORS.erp]);
+
+  // Monthly trend by line
+  const months = Object.keys(byMonth).sort();
+  barChart('chart-lwbr-monthly', months.length?months:['Apr-26','May-26','Jun-26','Jul-26'],
+    lines.map(l=>({
+      label: l.replace('_Line',''),
+      data: months.length ? months.map(m=> byMonth[m][l]||0) : [0,0,0,0],
+      backgroundColor: COLORS[l.replace('_Line','').toLowerCase()]||'#6366f1',
+      borderRadius:2
+    })), {stacked:true});
+
+  // Top breakdown types
+  const topTypes = Object.entries(byType).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  barChart('chart-lwbr-types', topTypes.map(t=>t[0]), [{
+    label:'Mins', data:topTypes.map(t=>t[1]), backgroundColor:COLORS.bad, borderRadius:3
+  }], {indexAxis:'y', plugins:{legend:{display:false}}});
+
+  // Rajan Dashboard monthly table
+  const dash = wb.sheets.Dashboard;
+  if (dash && dash.rows){
+    renderTableRows('tbl-lwbr-monthly', dash.headers, dash.rows);
+  } else {
+    renderTableRows('tbl-lwbr-monthly', ['Area'], []);
+  }
+
+  // Recent events table
+  const evRows = recentEvents.slice(0,100).map(e=>[e.line, e.date||'—', e.fourM||'—', e.bt||'—', e.mins, e.loss, e.month||'—', (e.remarks||'').toString().slice(0,60)]);
+  renderTableRows('tbl-lwbr-events', ['Line','Date','4M','Breakdown Type','Total Mins','Loss Numbers','Month','Remarks'], evRows);
+  document.getElementById('search-lwbr').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#tbl-lwbr-events tbody tr').forEach(tr=>{
+      tr.style.display = (!q||tr.textContent.toLowerCase().includes(q))?'':'none';
+    });
+  });
+}
+
+// ============ IQC ============
+function renderIQC(){
+  const sd = DATA.workbooks.EMotorad_Workbook_Raj_IQC.sheets['4_IQC'];
+  if (!sd) return;
+  const h = sd.headers||[];
+  const I = {
+    date: h.indexOf('Date'), month: h.indexOf('Month') >= 0 ? h.indexOf('Month') : -1,
+    sup: h.indexOf('Supplier Name'), model: h.indexOf('Model / SKU'),
+    part: h.indexOf('Part Description'), rec: h.indexOf('Received Qty'),
+    rej: h.indexOf('Rejected Qty'), cat: h.indexOf('Defect Category'),
+    desc: h.indexOf('Defect Description'), cost: h.indexOf('Rejection Cost (₹)'),
+    debit: h.indexOf('Supplier Debit Raised? (Y/N)'), debitAmt: h.indexOf('Debit Amount (₹)')
+  };
+  let totalRec=0, totalRej=0, totalCost=0, debitCount=0, rejCount=0, debitAmt=0;
+  const bySupplier={}, byCat={}, byModel={}, byMonth={}, byPart={};
+  const bySupMonth={};
+  for (const r of sd.rows){
+    const rec = safe(r[I.rec]), rej = safe(r[I.rej]);
+    const cost = safe(r[I.cost]), dAmt = safe(r[I.debitAmt]);
+    const sup = (r[I.sup]||'').toString(), model = (r[I.model]||'').toString();
+    const cat = (r[I.cat]||'').toString(), part = (r[I.part]||'').toString();
+    const date = (r[I.date]||'').toString();
+    let month = '';
+    if (date && date.includes('-')){ const d = new Date(date); if (!isNaN(d)) month = d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'}); }
+    totalRec += rec; totalRej += rej; totalCost += cost; debitAmt += dAmt;
+    if (rej>0) rejCount++;
+    if ((r[I.debit]||'').toString().toUpperCase().startsWith('Y')) debitCount++;
+    if (sup){ bySupplier[sup] = (bySupplier[sup]||0) + rej; }
+    if (cat){ byCat[cat] = (byCat[cat]||0) + rej; }
+    if (model){ byModel[model] = (byModel[model]||0) + rej; }
+    if (month){ byMonth[month] = (byMonth[month]||0) + rej; }
+    if (part){ byPart[part] = (byPart[part]||0) + rej; }
+    if (sup && month){ bySupMonth[sup] = bySupMonth[sup]||{}; bySupMonth[sup][month] = (bySupMonth[sup][month]||0) + rej; }
+  }
+
+  setKpi('kpi-iqc-rec', totalRec>0?fmtInt(totalRec):'—', totalRec>0?'neutral':'neutral');
+  setKpi('kpi-iqc-rej', totalRej>0?fmtInt(totalRej):'—', totalRej>0?'bad':'neutral');
+  const pct = totalRec>0 ? (totalRej*100/totalRec) : 0;
+  setKpi('kpi-iqc-pct', totalRec>0?pct.toFixed(2)+'%':'—', pctStatus(pct,1,false));
+  const ppm = totalRec>0 ? Math.round(totalRej*1e6/totalRec) : 0;
+  setKpi('kpi-iqc-ppm', totalRec>0?fmtInt(ppm):'—', pctStatus(ppm,5000,false));
+  setKpi('kpi-iqc-cost', totalCost>0?fmtCur(totalCost):'—', totalCost>0?'bad':'neutral');
+  const debitPct = rejCount>0 ? (debitCount*100/rejCount) : 0;
+  setKpi('kpi-iqc-debit', rejCount>0?debitPct.toFixed(0)+'%':'—', pctStatus(debitPct,70));
+
+  // Monthly chart
+  const months = Object.keys(byMonth).sort();
+  barChart('chart-iqc-month', months.length?months:MONTH_LABELS,
+    [{label:'Rejected Qty', data: months.length?months.map(m=>byMonth[m]):[0,0,0,0], backgroundColor:COLORS.bad, borderRadius:3}],
+    {plugins:{legend:{display:false}}});
+
+  // Top suppliers
+  const topSup = Object.entries(bySupplier).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  barChart('chart-iqc-sup', topSup.map(e=>e[0]), [{label:'Rejected', data:topSup.map(e=>e[1]), backgroundColor:COLORS.warn, borderRadius:3}],
+    {indexAxis:'y', plugins:{legend:{display:false}}});
+
+  // Category mix
+  const catLbl = Object.keys(byCat), catVal = Object.values(byCat);
+  doughnutChart('chart-iqc-cat', catLbl.length?catLbl:['Cosmetic','Functional','Dimensional'], catLbl.length?catVal:[1,1,1],
+    ['#ef4444','#f59e0b','#a78bfa','#22d3ee','#10b981','#ec4899']);
+
+  // Top models
+  const topModel = Object.entries(byModel).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  barChart('chart-iqc-model', topModel.map(e=>e[0]), [{label:'Rejected', data:topModel.map(e=>e[1]), backgroundColor:COLORS.material, borderRadius:3}],
+    {indexAxis:'y', plugins:{legend:{display:false}}});
+
+  // Supplier × Month matrix
+  const supsTop = topSup.slice(0,15).map(e=>e[0]);
+  const monthsTbl = months.length?months:MONTH_LABELS;
+  const matrixRows = supsTop.map(s=>[s, ...monthsTbl.map(m=>(bySupMonth[s]||{})[m]||0)]);
+  if (supsTop.length===0){
+    matrixRows.push(['<em style="color:var(--sub)">No data yet</em>', ...monthsTbl.map(_=>'')]);
+  }
+  renderTableRows('tbl-iqc-matrix', ['Supplier',...monthsTbl,'Total'], matrixRows.map(r=>[r[0],...r.slice(1),r.slice(1).reduce((a,b)=>a+safe(b),0)]));
+
+  // Top parts
+  const topParts = Object.entries(byPart).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  renderTableRows('tbl-iqc-parts', ['Part Description','Rejected Qty'],
+    topParts.length ? topParts.map(e=>[e[0],e[1]]) : []);
+
+  // Event log
+  const evRows = sd.rows.slice(0,200).map(r=>h.map(hh=>{
+    const v = r[h.indexOf(hh)];
+    return v===null||v===undefined||v===''?'—':v;
+  }));
+  renderTableRows('tbl-iqc-events', h, evRows);
+  document.getElementById('search-iqc').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#tbl-iqc-events tbody tr').forEach(tr=>{
+      tr.style.display = (!q||tr.textContent.toLowerCase().includes(q))?'':'none';
+    });
+  });
+}
+
+// ============ SQA (Ashwin) ============
+function renderSQA(){
+  const wb = DATA.workbooks.EMotorad_Workbook_Ashwin;
+  const pdi = wb.sheets.PDI_Master_Data;
+  const nc = wb.sheets.NC_and_Kaizen_Register;
+  const mon = wb.sheets.Monthly_Summary;
+
+  // From PDI
+  let pdiCount=0, accCount=0, rejCount=0, defQty=0;
+  if (pdi && pdi.rows){
+    const h = pdi.headers||[];
+    const iRem = h.indexOf('Remark (Accepted/Rejected/Deviation)');
+    const iDefQty = h.indexOf('Defect Qty');
+    for (const r of pdi.rows){
+      pdiCount++;
+      const rem = (r[iRem]||'').toString().toLowerCase();
+      if (rem.includes('accepted')) accCount++;
+      else if (rem.includes('rejected')) rejCount++;
+      defQty += safe(r[iDefQty]);
+    }
+  }
+  // From SQA weekly sheet
+  const lotsRec = getMetric('EMotorad_Workbook_Ashwin',' SQA','Lots received');
+  const lotsAcc = getMetric('EMotorad_Workbook_Ashwin',' SQA','Lots accepted');
+  const unitsRec = getMetric('EMotorad_Workbook_Ashwin',' SQA','Units received');
+  const unitsRej = getMetric('EMotorad_Workbook_Ashwin',' SQA','Units rejected');
+  const capaR = getMetric('EMotorad_Workbook_Ashwin',' SQA','CAPA raised');
+  const capaC = getMetric('EMotorad_Workbook_Ashwin',' SQA','CAPA closed');
+
+  setKpi('kpi-sqa-insp', pdiCount>0?fmtInt(pdiCount):'—', pdiCount>0?'neutral':'neutral');
+  const accPct = pdiCount>0 ? (accCount*100/pdiCount) : (metricTotal(lotsRec)>0?metricTotal(lotsAcc)*100/metricTotal(lotsRec):0);
+  setKpi('kpi-sqa-acc', accPct>0?accPct.toFixed(1)+'%':'—', pctStatus(accPct,95));
+  const uRej = metricTotal(unitsRec)>0?metricTotal(unitsRej)*100/metricTotal(unitsRec):0;
+  setKpi('kpi-sqa-urej', uRej>0?uRej.toFixed(2)+'%':'—', pctStatus(uRej,1,false));
+
+  // SCAR stats
+  let scarRaised=0, scarClosed=0, scarOpen=0, scarOverdue=0, totalDays=0, closedCount=0;
+  if (nc && nc.rows){
+    const h = nc.headers||[];
+    const iRaised = h.indexOf('SCAR Raised Date');
+    const iStatus = h.indexOf('Status');
+    const iOverdue = h.indexOf('Overdue? (auto)');
+    const iDays = h.indexOf('Days to Close (auto)');
+    for (const r of nc.rows){
+      if (r[iRaised]) scarRaised++;
+      const st = (r[iStatus]||'').toString().toLowerCase();
+      if (st && st.includes('closed')) { scarClosed++; closedCount++; totalDays += safe(r[iDays]); }
+      else if (st) scarOpen++;
+      if ((r[iOverdue]||'').toString().toLowerCase().startsWith('y')) scarOverdue++;
+    }
+  }
+  setKpi('kpi-sqa-scar-r', scarRaised>0?fmtInt(scarRaised):(metricTotal(capaR)>0?fmtInt(metricTotal(capaR)):'—'), scarRaised>0?'neutral':'neutral');
+  setKpi('kpi-sqa-scar-o', scarOpen>0?fmtInt(scarOpen):'—', scarOpen>0?'warn':'neutral');
+  setKpi('kpi-sqa-scar-od', scarOverdue>0?fmtInt(scarOverdue):'—', scarOverdue>0?'bad':'neutral');
+  const avgDays = closedCount>0?totalDays/closedCount:0;
+  setKpi('kpi-sqa-days', avgDays>0?avgDays.toFixed(1):'—', pctStatus(avgDays,21,false));
+  const cclose = scarRaised>0?(scarClosed*100/scarRaised):(metricTotal(capaR)>0?metricTotal(capaC)*100/metricTotal(capaR):0);
+  setKpi('kpi-sqa-cclose', cclose>0?cclose.toFixed(0)+'%':'—', pctStatus(cclose,85));
+
+  // Monthly chart
+  if (mon && mon.rows){
+    const h = mon.headers||[];
+    const iMonth = 0, iAccPct = h.indexOf('Acceptance Rate %');
+    const labels = mon.rows.map(r=>r[iMonth]||'');
+    const data = mon.rows.map(r=>safe(r[iAccPct]));
+    lineChart('chart-sqa-acc', labels,
+      [{label:'Acceptance Rate %', data, borderColor:COLORS.ok, backgroundColor:'transparent'},
+       {label:'Target 95%', data: new Array(labels.length).fill(95), borderColor:COLORS.target, borderDash:[5,5], pointRadius:0, backgroundColor:'transparent'}]);
+    // SCAR flow
+    const iR = h.indexOf('SCARs Raised'), iC = h.indexOf('SCARs Closed'), iO = h.indexOf('SCARs Open');
+    barChart('chart-sqa-scar', labels, [
+      {label:'Raised', data: mon.rows.map(r=>safe(r[iR])), backgroundColor:COLORS.warn, borderRadius:3},
+      {label:'Closed', data: mon.rows.map(r=>safe(r[iC])), backgroundColor:COLORS.ok, borderRadius:3},
+      {label:'Open', data: mon.rows.map(r=>safe(r[iO])), backgroundColor:COLORS.bad, borderRadius:3}
+    ]);
+    renderTableRows('tbl-sqa-monthly', h, mon.rows);
+  }
+
+  // Weekly SQA lots & units
+  const wLotsR = metricWeekly(lotsRec), wLotsA = metricWeekly(lotsAcc);
+  const wUR = metricWeekly(unitsRec), wURe = metricWeekly(unitsRej);
+  barChart('chart-sqa-weekly', WEEK_DATES.filter((_,i)=>i%7===0).map((d,i)=>`W${i+1}`), [
+    {label:'Lots Received', data: wLotsR, backgroundColor:COLORS.ebike, borderRadius:2, yAxisID:'y'},
+    {label:'Lots Accepted', data: wLotsA, backgroundColor:COLORS.ok, borderRadius:2, yAxisID:'y'},
+    {label:'Units Rejected', data: wURe, backgroundColor:COLORS.bad, borderRadius:2, yAxisID:'y1'}
+  ], {
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.03)' } },
+      y: { beginAtZero: true, position:'left', title:{display:true,text:'Lots'}, grid:{color:'rgba(255,255,255,0.05)'} },
+      y1: { beginAtZero: true, position:'right', title:{display:true,text:'Units Rejected'}, grid:{display:false} }
+    }
+  });
+}
+
+// ============ REJECTION COST / COPQ ============
+function renderRejCost(){
+  // From IQC
+  const sd = DATA.workbooks.EMotorad_Workbook_Raj_IQC.sheets['4_IQC'];
+  let scrap=0, debit=0;
+  const weeklyScrap = new Array(WEEKS).fill(0);
+  if (sd){
+    const h = sd.headers||[];
+    const iCost = h.indexOf('Rejection Cost (₹)'), iDeb = h.indexOf('Debit Amount (₹)');
+    const iDate = h.indexOf('Date'), iWk = h.indexOf('Week No.');
+    const periodStart = new Date('2026-04-20');
+    for (const r of sd.rows){
+      scrap += safe(r[iCost]); debit += safe(r[iDeb]);
+      const d = r[iDate] ? new Date(r[iDate]) : null;
+      if (d && !isNaN(d)){
+        const wkIdx = Math.floor((d - periodStart)/(7*24*3600*1000));
+        if (wkIdx>=0 && wkIdx<WEEKS) weeklyScrap[wkIdx] += safe(r[iCost]);
+      }
+    }
+  }
+
+  // From rework
+  const rwIQC = getMetric('EMotorad_Workbook_Raj_IQC','16_RejCost_Rework','Rework hours — IQC');
+  const rwIP = getMetric('EMotorad_Workbook_Raj_IQC','16_RejCost_Rework','Rework hours — in-process');
+  const rwFL = getMetric('EMotorad_Workbook_Raj_IQC','16_RejCost_Rework','Rework hours — field');
+  const rate = getMetric('EMotorad_Workbook_Raj_IQC','16_RejCost_Rework','Loaded labour rate');
+
+  const rwIQCh = metricTotal(rwIQC), rwIPh = metricTotal(rwIP), rwFLh = metricTotal(rwFL), rateVal = metricTotal(rate);
+  const rwTot = rwIQCh + rwIPh + rwFLh;
+  // Rate might be per-hour (not per period sum); use latest non-zero week as rate
+  const rateSample = rate ? (rate.weekly_totals||[]).find(v=>v>0) || 0 : 0;
+  const rwCost = rwTot * rateSample;
+  const copq = scrap + rwCost;
+  const absorb = scrap - debit;
+
+  setKpi('kpi-rc-scrap', scrap>0?fmtCur(scrap):'—', scrap>0?'bad':'neutral');
+  setKpi('kpi-rc-debit', debit>0?fmtCur(debit):'—', 'neutral');
+  setKpi('kpi-rc-absorb', absorb>0?fmtCur(absorb):'—', absorb>0?'bad':'neutral');
+  setKpi('kpi-rc-rwh', rwTot>0?fmtInt(rwTot):'—', rwTot>0?'warn':'neutral');
+  setKpi('kpi-rc-rwc', rwCost>0?fmtCur(rwCost):'—', rwCost>0?'warn':'neutral');
+  setKpi('kpi-rc-copq', copq>0?fmtCur(copq):'—', copq>0?'bad':'neutral');
+
+  barChart('chart-rc-rwh', WEEK_DATES.filter((_,i)=>i%7===0).map((d,i)=>`W${i+1}`), [
+    {label:'IQC', data: metricWeekly(rwIQC), backgroundColor:COLORS.bad, borderRadius:2},
+    {label:'In-process', data: metricWeekly(rwIP), backgroundColor:COLORS.warn, borderRadius:2},
+    {label:'Field', data: metricWeekly(rwFL), backgroundColor:COLORS.violet||'#a78bfa', borderRadius:2}
+  ], {stacked:true});
+
+  barChart('chart-rc-scrap', WEEK_DATES.filter((_,i)=>i%7===0).map((d,i)=>`W${i+1}`),
+    [{label:'Scrap Cost (₹)', data: weeklyScrap, backgroundColor:COLORS.bad, borderRadius:3}], {plugins:{legend:{display:false}}});
+
+  // ===== Lost Production =====
+  const lines = ['Vehicle_Line','Motor_Line','Battery_Line','Display_Line','Charger_Line'];
+  let totMins=0, totSecs=0, totCycles=0, totEvents=0;
+  const byLineMins={}, byLineSecs={}, byLineCycles={};
+  const by4MCycles={}, byMonthCycles={};
+  const wb = DATA.workbooks.EMotorad_Workbook_Rajan;
+  for (const ln of lines){
+    const sd = wb.sheets[ln]; if(!sd||!sd.rows) continue;
+    const h = sd.headers||[];
+    const iMin = h.indexOf('Total Minutes'), iSec = h.indexOf('Seconds');
+    const iLoss = h.indexOf('Loss Numbers'), i4M = h.indexOf('Type - 4M'), iMon = h.indexOf('Month');
+    byLineMins[ln]=0; byLineSecs[ln]=0; byLineCycles[ln]=0;
+    for (const r of sd.rows){
+      const m=safe(r[iMin]), s=safe(r[iSec]), l=safe(r[iLoss]);
+      totMins+=m; totSecs+=s; totCycles+=l; totEvents++;
+      byLineMins[ln]+=m; byLineSecs[ln]+=s; byLineCycles[ln]+=l;
+      const fm=(r[i4M]||'').toString();
+      if(fm) by4MCycles[fm]=(by4MCycles[fm]||0)+l;
+      const mon=(r[iMon]||'').toString();
+      if(mon && mon!=='Dec-99'){
+        byMonthCycles[mon]=byMonthCycles[mon]||{};
+        byMonthCycles[mon][ln]=(byMonthCycles[mon][ln]||0)+l;
+      }
+    }
+  }
+  const hoursEq = (totMins + totSecs/60)/60;
+  const intensity = totEvents>0 ? totCycles/totEvents : 0;
+  const worstLine = Object.entries(byLineCycles).sort((a,b)=>b[1]-a[1])[0];
+
+  setKpi('kpi-lp-mins', totMins>0?fmtInt(totMins)+' min':'—', totMins>0?'warn':'neutral');
+  setKpi('kpi-lp-secs', totSecs>0?fmtInt(totSecs)+' sec':'—', totSecs>0?'warn':'neutral');
+  setKpi('kpi-lp-cycles', totCycles>0?fmtInt(totCycles):'—', totCycles>0?'bad':'neutral');
+  setKpi('kpi-lp-hrs', hoursEq>0?hoursEq.toFixed(1)+' h':'—', hoursEq>0?'warn':'neutral');
+  setKpi('kpi-lp-intensity', intensity>0?intensity.toFixed(2):'—', 'neutral');
+  setKpi('kpi-lp-worst', worstLine&&worstLine[1]>0?worstLine[0].replace('_Line',''):'—',
+         worstLine&&worstLine[1]>0?'bad':'neutral',
+         worstLine&&worstLine[1]>0?fmtInt(worstLine[1])+' cycles':'By units lost');
+
+  const lineLabels = lines.map(l=>l.replace('_Line',''));
+  const lineColors = lines.map(l=>COLORS[l.replace('_Line','').toLowerCase()]||'#6366f1');
+  barChart('chart-lp-mins', lineLabels, [{label:'Minutes', data:lines.map(l=>byLineMins[l]||0), backgroundColor:lineColors, borderRadius:3}], {plugins:{legend:{display:false}}});
+  barChart('chart-lp-secs', lineLabels, [{label:'Seconds', data:lines.map(l=>byLineSecs[l]||0), backgroundColor:lineColors, borderRadius:3}], {plugins:{legend:{display:false}}});
+  barChart('chart-lp-cycles', lineLabels, [{label:'Cycles (units lost)', data:lines.map(l=>byLineCycles[l]||0), backgroundColor:lineColors, borderRadius:3}], {plugins:{legend:{display:false}}});
+
+  const months = Object.keys(byMonthCycles).sort();
+  barChart('chart-lp-monthly', months.length?months:['Apr-26','May-26','Jun-26','Jul-26'],
+    lines.map(l=>({label:l.replace('_Line',''),
+      data: months.length?months.map(m=>byMonthCycles[m][l]||0):[0,0,0,0],
+      backgroundColor: COLORS[l.replace('_Line','').toLowerCase()]||'#6366f1', borderRadius:2})),
+    {stacked:true});
+
+  const fmLbl = Object.keys(by4MCycles);
+  doughnutChart('chart-lp-4m', fmLbl.length?fmLbl:['Man','Machine','Material','Method','ERP'],
+    fmLbl.length?Object.values(by4MCycles):[1,1,1,1,1],
+    [COLORS.man, COLORS.machine, COLORS.material, COLORS.method, COLORS.erp]);
+}
+
+// ============ CONVERSION COST ============
+function renderConvCost(){
+  const elements = [
+    {name:'Direct manpower', color:COLORS.ebike},
+    {name:'Indirect manpower', color:COLORS.battery},
+    {name:'Rent & facility', color:COLORS.warn},
+    {name:'Energy — electricity', color:COLORS.motor},
+    {name:'Energy — DG', color:COLORS.bad},
+    {name:'Consumables', color:COLORS.violet},
+    {name:'Repairs & maintenance', color:COLORS.cyan},
+    {name:'Other overheads', color:COLORS.pink}
+  ];
+  const totals = elements.map(e=> metricTotal(getMetric('EMotorad_Workbook_Manish','8_ConvCost', e.name)));
+  const totalCost = totals.reduce((a,b)=>a+b,0);
+  const units = getMetric('EMotorad_Workbook_Manish','8_ConvCost','Units produced (all lines)');
+  const unitsTot = metricTotal(units);
+  const cpu = unitsTot>0?totalCost/unitsTot:0;
+
+  setKpi('kpi-cc-tot', totalCost>0?fmtCur(totalCost):'—', totalCost>0?'neutral':'neutral');
+  setKpi('kpi-cc-units', unitsTot>0?fmtInt(unitsTot):'—', unitsTot>0?'neutral':'neutral');
+  setKpi('kpi-cc-cpu', cpu>0?fmtCur(cpu):'—', pctStatus(cpu,1350,false));
+  const manTot = totals[0]+totals[1];
+  setKpi('kpi-cc-man', totalCost>0?(manTot*100/totalCost).toFixed(0)+'%':'—', 'neutral');
+  const fixedTot = totals[0]+totals[1]+totals[2];
+  setKpi('kpi-cc-fixed', totalCost>0?(fixedTot*100/totalCost).toFixed(0)+'%':'—', 'neutral');
+  const enTot = totals[3]+totals[4];
+  setKpi('kpi-cc-en', totalCost>0?(enTot*100/totalCost).toFixed(0)+'%':'—', 'neutral');
+
+  // Breakdown doughnut
+  const hasAny = totals.some(v=>v>0);
+  doughnutChart('chart-cc-break', elements.map(e=>e.name), hasAny?totals:elements.map(()=>1),
+    elements.map(e=>e.color));
+
+  // Weekly cost per unit
+  const weeklyTot = new Array(WEEKS).fill(0);
+  for (const e of elements){
+    const m = getMetric('EMotorad_Workbook_Manish','8_ConvCost', e.name);
+    if (m) metricWeekly(m).forEach((v,i)=>weeklyTot[i]+=v);
+  }
+  const weeklyUnits = metricWeekly(units);
+  const weeklyCPU = weeklyTot.map((v,i)=> weeklyUnits[i]>0?v/weeklyUnits[i]:0);
+  lineChart('chart-cc-cpu', WEEK_DATES.filter((_,i)=>i%7===0).map((d,i)=>`W${i+1}`), [
+    {label:'Cost/Unit (₹)', data:weeklyCPU, borderColor:COLORS.bad, backgroundColor:'transparent'},
+    {label:'Target ₹1,350', data:new Array(WEEKS).fill(1350), borderColor:COLORS.target, borderDash:[5,5], pointRadius:0, backgroundColor:'transparent'}
+  ]);
+}
+
+// ============ MAINTENANCE & ENERGY ============
+function renderMaint(){
+  const MSEB = getMetric('EMotorad_Workbook_Manish','9_Maintenance','MSEB consumption');
+  const DG = getMetric('EMotorad_Workbook_Manish','9_Maintenance','DG consumption');
+  const MSEBc = getMetric('EMotorad_Workbook_Manish','9_Maintenance','MSEB cost');
+  const DGc = getMetric('EMotorad_Workbook_Manish','9_Maintenance','DG cost');
+  const bikes = getMetric('EMotorad_Workbook_Manish','9_Maintenance','Bikes produced');
+  const pf = getMetric('EMotorad_Workbook_Manish','9_Maintenance','Power factor');
+  const pmS = getMetric('EMotorad_Workbook_Manish','9_Maintenance','PM scheduled');
+  const pmC = getMetric('EMotorad_Workbook_Manish','9_Maintenance','PM completed');
+  const bds = getMetric('EMotorad_Workbook_Manish','9_Maintenance','Breakdowns');
+  const bdM = getMetric('EMotorad_Workbook_Manish','9_Maintenance','Total breakdown time');
+  const rt = getMetric('EMotorad_Workbook_Manish','9_Maintenance','run-time between failures');
+  const sp = getMetric('EMotorad_Workbook_Manish','9_Maintenance','Spare parts cost');
+
+  const msebT = metricTotal(MSEB), dgT = metricTotal(DG), bikesT = metricTotal(bikes);
+  const msebCT = metricTotal(MSEBc), dgCT = metricTotal(DGc);
+  const totalKwh = msebT + dgT, totalCost = msebCT + dgCT;
+  const epb = bikesT>0 ? totalKwh/bikesT : 0;
+  const cpb = bikesT>0 ? totalCost/bikesT : 0;
+  const dgShare = totalKwh>0 ? (dgT*100/totalKwh) : 0;
+  const pfSamples = pf ? (pf.weekly_totals||[]).filter(v=>v>0) : [];
+  const pfVal = pfSamples.length>0 ? pfSamples.reduce((a,b)=>a+b,0)/pfSamples.length : 0;
+  const pmSt = metricTotal(pmS), pmCt = metricTotal(pmC);
+  const pmPct = pmSt>0 ? (pmCt*100/pmSt) : 0;
+  const bdCt = metricTotal(bds), bdMt = metricTotal(bdM), rtT = metricTotal(rt);
+  const mtbf = bdCt>0 ? rtT/bdCt : 0;
+  const mttr = bdCt>0 ? bdMt/bdCt : 0;
+
+  setKpi('kpi-m-epb', epb>0?epb.toFixed(2)+' kWh':'—', 'neutral');
+  setKpi('kpi-m-cpb', cpb>0?fmtCur(cpb):'—', 'neutral');
+  setKpi('kpi-m-dg', dgShare>0?dgShare.toFixed(1)+'%':'—', pctStatus(dgShare,5,false));
+  setKpi('kpi-m-pf', pfVal>0?pfVal.toFixed(3):'—', pctStatus(pfVal,0.95));
+  setKpi('kpi-m-pm', pmPct>0?pmPct.toFixed(0)+'%':'—', pctStatus(pmPct,95));
+  setKpi('kpi-m-mtbf', mtbf>0?fmtInt(mtbf):'—', 'neutral');
+  setKpi('kpi-m-mttr', mttr>0?fmtInt(mttr):'—', 'neutral');
+  setKpi('kpi-m-sp', metricTotal(sp)>0?fmtCur(metricTotal(sp)):'—', 'neutral');
+
+  const wL = WEEK_DATES.filter((_,i)=>i%7===0).map((_,i)=>`W${i+1}`);
+  barChart('chart-m-mix', wL, [
+    {label:'MSEB', data: metricWeekly(MSEB), backgroundColor:COLORS.ebike, borderRadius:2},
+    {label:'DG', data: metricWeekly(DG), backgroundColor:COLORS.bad, borderRadius:2}
+  ], {stacked:true});
+
+  const wMS = metricWeekly(MSEB), wDG = metricWeekly(DG), wBk = metricWeekly(bikes);
+  const wEPB = wMS.map((v,i)=> wBk[i]>0?(v+wDG[i])/wBk[i]:0);
+  lineChart('chart-m-epb', wL, [{label:'kWh/Bike', data:wEPB, borderColor:COLORS.warn, backgroundColor:'transparent'}]);
+
+  barChart('chart-m-pm', wL, [
+    {label:'Scheduled', data: metricWeekly(pmS), backgroundColor:COLORS.target, borderRadius:2},
+    {label:'Completed', data: metricWeekly(pmC), backgroundColor:COLORS.ok, borderRadius:2}
+  ]);
+
+  barChart('chart-m-bd', wL, [
+    {label:'Count', data: metricWeekly(bds), backgroundColor:COLORS.bad, borderRadius:2, yAxisID:'y'},
+    {label:'Mins', data: metricWeekly(bdM), backgroundColor:COLORS.warn, borderRadius:2, yAxisID:'y1'}
+  ], {scales:{
+    x:{grid:{color:'rgba(255,255,255,0.03)'}},
+    y:{beginAtZero:true, position:'left', title:{display:true,text:'Count'}},
+    y1:{beginAtZero:true, position:'right', title:{display:true,text:'Mins'}, grid:{display:false}}
+  }});
+}
+
+// ============ DISPATCH ============
+function renderDispatch(){
+  const sd = DATA.workbooks.EMotorad_Workbook_Prakash.sheets['7SKU_Dispatch'];
+  if (!sd) return;
+  const h = sd.headers||[];
+  const I = {
+    date: h.indexOf('Date'), sku: h.indexOf('SKU Code'), model: h.indexOf('Model'),
+    vert: h.indexOf('Vertical'), plant: h.indexOf('Plant'),
+    from: h.indexOf('From Warehouse'), to: h.indexOf('To Warehouse / Dealer'),
+    units: h.indexOf('Units Dispatched'), val: h.indexOf('Invoice Value (₹)'), price: h.indexOf('Unit Price (₹)'),
+    inv: h.indexOf('Invoice No.')
+  };
+  let totUnits=0, totVal=0, invCount=0;
+  const byMonth={}, byModel={}, byVert={}, byPlantWH={}, skus=new Set(), models=new Set();
+  for (const r of sd.rows){
+    const u = safe(r[I.units]), v = safe(r[I.val]);
+    totUnits += u; totVal += v;
+    const sku = (r[I.sku]||'').toString(), model = (r[I.model]||'').toString();
+    const vert = (r[I.vert]||'').toString(), plant = (r[I.plant]||'').toString(), to = (r[I.to]||'').toString();
+    const date = (r[I.date]||'').toString();
+    let mon = '';
+    if (date){ const d = new Date(date); if (!isNaN(d)) mon = d.toLocaleDateString('en-IN',{month:'short',year:'2-digit'}); }
+    if (sku) skus.add(sku); if (model) models.add(model);
+    if (r[I.inv]) invCount++;
+    if (mon) byMonth[mon] = (byMonth[mon]||0) + u;
+    if (model) byModel[model] = (byModel[model]||0) + u;
+    if (vert) byVert[vert] = (byVert[vert]||0) + u;
+    if (plant&&to){ const k = plant+' → '+to; byPlantWH[k] = (byPlantWH[k]||0) + u; }
+  }
+  setKpi('kpi-d-units', totUnits>0?fmtInt(totUnits):'—', totUnits>0?'ok':'neutral');
+  setKpi('kpi-d-rev', totVal>0?fmtCur(totVal):'—', totVal>0?'ok':'neutral');
+  setKpi('kpi-d-aup', totUnits>0?fmtCur(totVal/totUnits):'—', 'neutral');
+  setKpi('kpi-d-skus', skus.size>0?fmtInt(skus.size):'—', 'neutral');
+  setKpi('kpi-d-models', models.size>0?fmtInt(models.size):'—', 'neutral');
+  setKpi('kpi-d-inv', fmtInt(invCount), invCount>0?'neutral':'neutral');
+
+  const months = Object.keys(byMonth).sort();
+  barChart('chart-d-month', months.length?months:MONTH_LABELS,
+    [{label:'Units', data: months.length?months.map(m=>byMonth[m]):[0,0,0,0], backgroundColor:COLORS.ok, borderRadius:3}],
+    {plugins:{legend:{display:false}}});
+
+  const topModel = Object.entries(byModel).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  barChart('chart-d-top', topModel.map(e=>e[0]), [{label:'Units', data:topModel.map(e=>e[1]), backgroundColor:COLORS.ebike, borderRadius:3}],
+    {indexAxis:'y', plugins:{legend:{display:false}}});
+
+  const vLbl = Object.keys(byVert), vVal = Object.values(byVert);
+  doughnutChart('chart-d-vertical', vLbl.length?vLbl:['B2C','B2G','Export'], vLbl.length?vVal:[1,1,1],
+    ['#3b82f6','#f59e0b','#10b981','#a78bfa','#ec4899']);
+
+  const pLbl = Object.keys(byPlantWH).slice(0,10);
+  barChart('chart-d-plant', pLbl.length?pLbl:['—'],
+    [{label:'Units', data: pLbl.length?pLbl.map(k=>byPlantWH[k]):[0], backgroundColor:COLORS.battery, borderRadius:3}],
+    {indexAxis:'y', plugins:{legend:{display:false}}});
+
+  // Event log
+  const evRows = sd.rows.slice(0,200).map(r=>h.map(hh=>r[h.indexOf(hh)]));
+  renderTableRows('tbl-dispatch-events', h, evRows);
+  document.getElementById('search-dispatch').addEventListener('input', e=>{
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#tbl-dispatch-events tbody tr').forEach(tr=>{
+      tr.style.display = (!q||tr.textContent.toLowerCase().includes(q))?'':'none';
+    });
+  });
+}
+
+// ============ OTIF ============
+function renderOTIF(){
+  const due = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','Orders due');
+  const onTime = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','on time');
+  const inFull = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','in full');
+  const both = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','on-time AND in-full');
+  const backlog = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','Open order backlog');
+  const delaySum = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','Sum of delay days');
+  const lateCnt = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','Late orders');
+  const ld = getMetric('EMotorad_Workbook_Gurvinder','12_OTIF','Liquidated damages');
+
+  const dueT = metricTotal(due), otT = metricTotal(onTime), ifT = metricTotal(inFull), bothT = metricTotal(both);
+  const otifPct = dueT>0?bothT*100/dueT:0, otPct = dueT>0?otT*100/dueT:0, ifPct = dueT>0?ifT*100/dueT:0;
+  const lateT = metricTotal(lateCnt), avgDelay = lateT>0?metricTotal(delaySum)/lateT:0;
+
+  setKpi('kpi-o-otif', dueT>0?otifPct.toFixed(1)+'%':'—', pctStatus(otifPct,95));
+  setKpi('kpi-o-ot', dueT>0?otPct.toFixed(1)+'%':'—', pctStatus(otPct,97));
+  setKpi('kpi-o-if', dueT>0?ifPct.toFixed(1)+'%':'—', pctStatus(ifPct,98));
+  setKpi('kpi-o-due', dueT>0?fmtInt(dueT):'—', 'neutral');
+  setKpi('kpi-o-late', lateT>0?fmtInt(lateT):'—', lateT>0?'warn':'neutral');
+  setKpi('kpi-o-delay', avgDelay>0?avgDelay.toFixed(1)+' d':'—', avgDelay>0?'warn':'neutral');
+  setKpi('kpi-o-back', metricTotal(backlog)>0?fmtInt(metricTotal(backlog)):'—', metricTotal(backlog)>0?'warn':'neutral');
+  setKpi('kpi-o-ld', metricTotal(ld)>0?fmtCur(metricTotal(ld)):'—', metricTotal(ld)>0?'bad':'neutral');
+
+  const wL = WEEK_DATES.filter((_,i)=>i%7===0).map((_,i)=>`W${i+1}`);
+  const wDue = metricWeekly(due), wBoth = metricWeekly(both);
+  const wPct = wDue.map((v,i)=> v>0?wBoth[i]*100/v:0);
+  lineChart('chart-o-trend', wL, [
+    {label:'OTIF %', data: wPct, borderColor:COLORS.ok, backgroundColor:'transparent'},
+    {label:'Target 95%', data: new Array(WEEKS).fill(95), borderColor:COLORS.target, borderDash:[5,5], pointRadius:0, backgroundColor:'transparent'}
+  ]);
+
+  barChart('chart-o-flow', wL, [
+    {label:'Due', data: wDue, backgroundColor:COLORS.target, borderRadius:2},
+    {label:'On-Time', data: metricWeekly(onTime), backgroundColor:COLORS.ebike, borderRadius:2},
+    {label:'In-Full', data: metricWeekly(inFull), backgroundColor:COLORS.battery, borderRadius:2},
+    {label:'OTIF', data: wBoth, backgroundColor:COLORS.ok, borderRadius:2}
+  ]);
+}
+
+// ============ LOGISTICS ============
+function renderLogistics(){
+  const of = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Outbound freight cost — total');
+  const bd = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Bikes dispatched — total');
+  const inf = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Inbound freight cost — total');
+  const bin = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Bikes equivalent of inbound');
+  const rev = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Net sales / Revenue');
+  const dtsH = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Sum of dock-to-stock');
+  const dtsN = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Receipts processed');
+  const dmg = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Damaged units in transit');
+  const dsp = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Units dispatched (count)');
+  const rma = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Units returned (RMA');
+
+  const oft=metricTotal(of), bdt=metricTotal(bd), inft=metricTotal(inf), bint=metricTotal(bin), revt=metricTotal(rev);
+  const ofb = bdt>0?oft/bdt:0; const ifb = bint>0?inft/bint:0;
+  const fpct = revt>0?((oft+inft)*100/revt):0;
+  const dtsh = metricTotal(dtsH), dtsn = metricTotal(dtsN);
+  const dts = dtsn>0?dtsh/dtsn:0;
+  const dmgt = metricTotal(dmg), dspt = metricTotal(dsp);
+  const dmgpct = dspt>0?dmgt*100/dspt:0;
+
+  setKpi('kpi-l-ofb', ofb>0?fmtCur(ofb):'—', 'neutral');
+  setKpi('kpi-l-ifb', ifb>0?fmtCur(ifb):'—', 'neutral');
+  setKpi('kpi-l-pct', fpct>0?fpct.toFixed(2)+'%':'—', pctStatus(fpct,3.5,false));
+  setKpi('kpi-l-dts', dts>0?dts.toFixed(1)+' h':'—', pctStatus(dts,24,false));
+  setKpi('kpi-l-dmg', dmgpct>0?dmgpct.toFixed(2)+'%':'—', pctStatus(dmgpct,0.5,false));
+  setKpi('kpi-l-rev', metricTotal(rma)>0?fmtInt(metricTotal(rma)):'—', 'neutral');
+
+  // Zone chart
+  const zones = ['North','South','East','West'];
+  const zoneData = zones.map(z=>{
+    const s = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Sum of transit days — '+z+' zone');
+    const n = getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Shipments count — '+z+' zone');
+    const st = metricTotal(s), nt = metricTotal(n);
+    return nt>0?st/nt:0;
+  });
+  barChart('chart-l-zone', zones, [{label:'Avg days', data:zoneData, backgroundColor:[COLORS.ebike,COLORS.warn,COLORS.ok,COLORS.violet], borderRadius:3}],
+    {plugins:{legend:{display:false}}});
+
+  // Return reasons
+  const rr = ['Damage','Quality defect','Customer cancellation','Other'];
+  const rrData = rr.map(x=>metricTotal(getMetric('EMotorad_Workbook_Gurvinder','13_Logistics','Return reason — '+x)));
+  const hasRR = rrData.some(v=>v>0);
+  doughnutChart('chart-l-return', rr, hasRR?rrData:[1,1,1,1], [COLORS.bad, COLORS.warn, COLORS.ebike, COLORS.target]);
+
+  // Business-wise
+  const biz = ['Amazon','Amazon Prime','B2B','Dealer','End Customer','FirstCry','Flipkart-Selfship','Website'];
+  const bizData = biz.map(b=>metricTotal(getMetric('EMotorad_Workbook_Gurvinder','13_Logistics', b+' — Units')));
+  barChart('chart-l-biz', biz, [{label:'Units', data:bizData, backgroundColor:COLORS.ebike, borderRadius:3}],
+    {indexAxis:'y', plugins:{legend:{display:false}}});
+
+  // Carrier-wise
+  const carriers = ['Blue Dart','Box N Freight','Delhivery','Local','Movin Express','Safexpress','Xpressbees'];
+  const carData = carriers.map(c=>metricTotal(getMetric('EMotorad_Workbook_Gurvinder','13_Logistics', c+' — Cost')));
+  barChart('chart-l-carrier', carriers, [{label:'Cost (₹)', data:carData, backgroundColor:COLORS.warn, borderRadius:3}],
+    {indexAxis:'y', plugins:{legend:{display:false}}});
+
+  // Region
+  const regions = ['North','South','East','West'];
+  const regData = regions.map(r=>metricTotal(getMetric('EMotorad_Workbook_Gurvinder','13_Logistics', r+' — Units')));
+  doughnutChart('chart-l-region', regions, regData.some(v=>v>0)?regData:[1,1,1,1],
+    [COLORS.ebike, COLORS.warn, COLORS.ok, COLORS.violet]);
+
+  // Warehouse
+  const whs = ['BNF Bhiwandi','BNF Chennai','BNF Hyderabad','Pune Inkodop','RGL Bangalore','RGL Delhi','RGL Kolkata'];
+  const whData = whs.map(w=>metricTotal(getMetric('EMotorad_Workbook_Gurvinder','13_Logistics', w+' — units')));
+  barChart('chart-l-wh', whs, [{label:'Units', data:whData, backgroundColor:COLORS.motor, borderRadius:3}],
+    {indexAxis:'y', plugins:{legend:{display:false}}});
+}
+
+// ============ INVENTORY ============
+function renderInventory(){
+  const rm = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','Raw Material stock');
+  const wip = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','WIP stock');
+  const fg = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','Finished Goods stock');
+  const cogs = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','COGS');
+  const revI = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','Revenue');
+  const so = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','Stock-outs');
+  const ccv = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','Cycle count variance');
+  const cci = getMetric('EMotorad_Workbook_Gurvinder','14_Inventory','Cycle count items checked');
+
+  // Latest non-zero week for stock levels
+  const latestNonZero = arr => { for (let i=arr.length-1;i>=0;i--) if (arr[i]>0) return arr[i]; return 0; };
+  const rmW = metricWeekly(rm), wipW = metricWeekly(wip), fgW = metricWeekly(fg);
+  const rmL = latestNonZero(rmW), wipL = latestNonZero(wipW), fgL = latestNonZero(fgW);
+  const cogsT = metricTotal(cogs);
+  const days = 105; // period days
+  const dailyCogs = cogsT>0?cogsT/days:0;
+  const rmDoH = dailyCogs>0?rmL/dailyCogs:0;
+  const wipDoH = dailyCogs>0?wipL/dailyCogs:0;
+  const fgDoH = dailyCogs>0?fgL/dailyCogs:0;
+  const ccvT = metricTotal(ccv), cciT = metricTotal(cci);
+  const ccAcc = cciT>0?((cciT-ccvT)*100/cciT):0;
+
+  setKpi('kpi-i-rm', rmL>0?fmtCur(rmL):'—', 'neutral');
+  setKpi('kpi-i-wip', wipL>0?fmtCur(wipL):'—', 'neutral');
+  setKpi('kpi-i-fg', fgL>0?fmtCur(fgL):'—', 'neutral');
+  setKpi('kpi-i-rmd', rmDoH>0?rmDoH.toFixed(1):'—', rmDoH>30?'warn':(rmDoH>0?'ok':'neutral'));
+  setKpi('kpi-i-wipd', wipDoH>0?wipDoH.toFixed(1):'—', pctStatus(wipDoH,3,false));
+  setKpi('kpi-i-fgd', fgDoH>0?fgDoH.toFixed(1):'—', pctStatus(fgDoH,15,false));
+  setKpi('kpi-i-so', metricTotal(so)>0?fmtInt(metricTotal(so)):'—', metricTotal(so)>0?'warn':'neutral');
+  setKpi('kpi-i-cc', ccAcc>0?ccAcc.toFixed(1)+'%':'—', pctStatus(ccAcc,99));
+
+  const wL = WEEK_DATES.filter((_,i)=>i%7===0).map((_,i)=>`W${i+1}`);
+  lineChart('chart-i-stock', wL, [
+    {label:'RM', data: rmW, borderColor:COLORS.ebike, backgroundColor:'transparent'},
+    {label:'WIP', data: wipW, borderColor:COLORS.warn, backgroundColor:'transparent'},
+    {label:'FG', data: fgW, borderColor:COLORS.ok, backgroundColor:'transparent'}
+  ]);
+  barChart('chart-i-flow', wL, [
+    {label:'COGS', data: metricWeekly(cogs), backgroundColor:COLORS.warn, borderRadius:2},
+    {label:'Revenue', data: metricWeekly(revI), backgroundColor:COLORS.ok, borderRadius:2}
+  ]);
+}
+
+// ============ DATA COVERAGE ============
+function renderCoverage(){
+  const rows = [];
+  for (const [wbKey, wb] of Object.entries(DATA.workbooks)){
+    let sheets = Object.keys(wb.sheets).length;
+    let totalMetrics = 0, popMetrics = 0, totalEvents = 0, popEvents = 0;
+    for (const sd of Object.values(wb.sheets||{})){
+      if (!sd) continue;
+      if (sd.layout==='weekly_grid' || sd.layout==='production_oee'){
+        for (const sec of sd.sections||[]){
+          for (const m of sec.metrics||[]){
+            totalMetrics++;
+            if (safe(m.period_total)>0 || sum(m.weekly_totals)>0 || sum(m.monthly||[])>0) popMetrics++;
+          }
+        }
+      } else if (sd.layout==='event_log'){
+        totalEvents += safe(sd.total_rows_capacity);
+        popEvents += safe(sd.populated_rows);
+      }
+    }
+    const mp = totalMetrics>0 ? `${Math.round(popMetrics*100/totalMetrics)}%` : '—';
+    const ep = totalEvents>0 ? `${Math.round(popEvents*100/totalEvents)}%` : '—';
+    rows.push([
+      `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${wb.color};margin-right:8px"></span>${wb.display_name}`,
+      wb.owner, sheets, totalMetrics||'—', popMetrics, mp,
+      totalEvents?fmtInt(totalEvents):'—', popEvents, ep,
+      `<a href="${wb.view_url}" target="_blank">Open →</a>`
+    ]);
+  }
+  renderTableRows('tbl-coverage',
+    ['Workbook','Owner','Sheets','Metrics','Pop','Cov%','Event Slots','Events','Cov%','Link'],
+    rows
+  );
+}
+
+// ============ INIT ============
+// Smooth anchor scroll with header offset
+document.querySelectorAll('nav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target){
+      const y = target.getBoundingClientRect().top + window.pageYOffset - 110;
+      window.scrollTo({top:y, behavior:'smooth'});
+    }
+  });
+});
+</script>
+</body>
+</html>
